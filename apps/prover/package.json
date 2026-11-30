@@ -1,0 +1,22 @@
+{
+  "name": "prover",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Builds a Plimsoll epoch offline: a balances CSV in; the root, totals and one proof file per customer out.",
+  "scripts": {
+    "start": "tsx src/cli.ts",
+    "test": "vitest run --passWithNoTests",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "merkle-sum": "workspace:*",
+    "viem": "2.53.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "vitest": "3.2.7"
+  }
+}
