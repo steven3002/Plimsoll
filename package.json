@@ -1,0 +1,14 @@
+{
+  "name": "plimsoll",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "pnpm -r --if-present build",
+    "test": "pnpm -r --if-present test",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "dev": "pnpm --filter web dev"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "merkle-sum",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Salted Merkle-sum tree for Plimsoll: leaves, root, liabilities and per-customer proofs.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run --passWithNoTests",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "viem": "2.53.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "typescript": "5.9.3",
+    "vitest": "3.2.7"
+  }
+}
