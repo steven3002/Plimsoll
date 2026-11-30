@@ -39,6 +39,23 @@
 | `apps/web` | React app from the `create-qorechain-dapp` viem-wagmi template: reserve registration, auditor console, customer check, disputes and dashboard. |
 | `docs/AUDIT.md` | The two-stage QCAI audit: every finding and what was done about it. |
 
+## How it's made
+
+The two QoreChain template outputs sit in their own folders with their structure kept. They were created from `apps/` with `create-qorechain-dapp` 0.14.0:
+
+```bash
+npx create-qorechain-dapp@0.14.0 contracts --template hardhat --network testnet --package-manager pnpm --yes --no-install
+npx create-qorechain-dapp@0.14.0 web --template viem-wagmi --network testnet --package-manager pnpm --yes --no-install
+```
+
+`--no-install` lets the whole pnpm workspace install once from the root with one lockfile:
+
+```bash
+pnpm install
+pnpm test
+pnpm build
+```
+
 ## Built with
 
 - QoreChain testnet, the QoreX wallet, the `pqcVerify` and `pqcKeyStatus` precompiles, and scoped EVM windows
