@@ -1,0 +1,13 @@
+# DEMO DATA: synthetic customer balances for the Plimsoll testnet demo. Not real customers.
+# balanceQor is in uqor (1 QOR = 1,000,000 uqor); balanceFusd is in fUSD's 6-decimal units (1 fUSD = 1,000,000).
+accountId,balanceQor,balanceFusd
+demo-alice,120000,0
+demo-bob,50000,0
+demo-carol,0,0
+demo-dan,250000,0
+demo-erin,10000,0
+demo-frank,75000,0
+demo-grace,5000,0
+demo-heidi,30000,0
+demo-ivan,1000,0
+demo-judy,60000,0
