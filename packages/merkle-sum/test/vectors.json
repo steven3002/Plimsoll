@@ -1,0 +1,126 @@
+{
+  "description": "Plimsoll Merkle-sum vectors (demo data). Leaf and node encodings as in the README.",
+  "cases": [
+    {
+      "name": "1 customer",
+      "epoch": "1",
+      "entries": [
+        {
+          "accountId": "cust-0001",
+          "balanceQor": "120000000",
+          "balanceFusd": "0",
+          "salt": "0x0101010101010101010101010101010101010101010101010101010101010101"
+        }
+      ],
+      "leaves": [
+        "0xe1d5028a93f1c5462f4a7d7890262d0542a0d0151e4bfd074305c37fde73b8ba"
+      ],
+      "root": "0xe1d5028a93f1c5462f4a7d7890262d0542a0d0151e4bfd074305c37fde73b8ba",
+      "liabQor": "120000000",
+      "liabFusd": "0"
+    },
+    {
+      "name": "2 customers",
+      "epoch": "2",
+      "entries": [
+        {
+          "accountId": "cust-0001",
+          "balanceQor": "120000000",
+          "balanceFusd": "0",
+          "salt": "0x0101010101010101010101010101010101010101010101010101010101010101"
+        },
+        {
+          "accountId": "cust-0002",
+          "balanceQor": "0",
+          "balanceFusd": "120000000",
+          "salt": "0x0202020202020202020202020202020202020202020202020202020202020202"
+        }
+      ],
+      "leaves": [
+        "0x2fe45f55f2e8b1b1e7502d60c91f34ef8bb4db5a45f545e3a3160e7b13b6f18d",
+        "0x26f6babd9a2ba158c44fb5fc883e0ffa6419ed52e949834955477e96c95bafa5"
+      ],
+      "root": "0xa015b9574ca3818feb296071cfd88e1968b59977f5d708d5a3ba098757f90dfd",
+      "liabQor": "120000000",
+      "liabFusd": "120000000"
+    },
+    {
+      "name": "3 customers",
+      "epoch": "7",
+      "entries": [
+        {
+          "accountId": "cust-0001",
+          "balanceQor": "120000000",
+          "balanceFusd": "0",
+          "salt": "0x0101010101010101010101010101010101010101010101010101010101010101"
+        },
+        {
+          "accountId": "cust-0002",
+          "balanceQor": "0",
+          "balanceFusd": "120000000",
+          "salt": "0x0202020202020202020202020202020202020202020202020202020202020202"
+        },
+        {
+          "accountId": "cust-0003",
+          "balanceQor": "5",
+          "balanceFusd": "7",
+          "salt": "0x0303030303030303030303030303030303030303030303030303030303030303"
+        }
+      ],
+      "leaves": [
+        "0xd6d534c4fcc3acffb12c0e16ebf01c596166239a6f11704f5588b1a86b2ecf5f",
+        "0xfa595efefbbc074150371af8a63d489f160a4d9dfa4b9cfff6fa0db5a6d2a362",
+        "0xca1fd582bb4df9d3e0b8fa14ba8f9505446f7fec22bbac61b214a3c1778c7cc4"
+      ],
+      "root": "0xb293bdc54eb6cbd6a83cd20bb766db3bf7d8c0180b2ae81072ed136f7fe963b0",
+      "liabQor": "120000005",
+      "liabFusd": "120000007"
+    },
+    {
+      "name": "5 customers",
+      "epoch": "12",
+      "entries": [
+        {
+          "accountId": "cust-0001",
+          "balanceQor": "120000000",
+          "balanceFusd": "0",
+          "salt": "0x0101010101010101010101010101010101010101010101010101010101010101"
+        },
+        {
+          "accountId": "cust-0002",
+          "balanceQor": "0",
+          "balanceFusd": "120000000",
+          "salt": "0x0202020202020202020202020202020202020202020202020202020202020202"
+        },
+        {
+          "accountId": "cust-0003",
+          "balanceQor": "5",
+          "balanceFusd": "7",
+          "salt": "0x0303030303030303030303030303030303030303030303030303030303030303"
+        },
+        {
+          "accountId": "Ünïcode|id",
+          "balanceQor": "1000000000000",
+          "balanceFusd": "999999",
+          "salt": "0x0404040404040404040404040404040404040404040404040404040404040404"
+        },
+        {
+          "accountId": "cust-0005",
+          "balanceQor": "1",
+          "balanceFusd": "1",
+          "salt": "0x0505050505050505050505050505050505050505050505050505050505050505"
+        }
+      ],
+      "leaves": [
+        "0x5f80c3d9625794bb9132341359c3512f9cfeb2e43783b40cb7480096ed81b9b4",
+        "0x11e888ed887f4b12f7acec47194f6a8a1f7eac52d91c303fbd64b27ac27c7c34",
+        "0x5846e33e3942eb1fd7bfc0becd43a3550bf3d97b81c0989dd79d59647604d424",
+        "0xddf45a6e741de5f3fdf65efa7e53aeb671854810c57a2b9bcfe7bb0f38f83eb1",
+        "0x6463970e7da653ada2cb70d5a826640fee9a857ee0d4ab9776556baf959b98f8"
+      ],
+      "root": "0x0d50562ff1a3d3f30bb543bd394df5f3c39165303f7fed209da87a4370f6a842",
+      "liabQor": "1000120000006",
+      "liabFusd": "121000007"
+    }
+  ]
+}
