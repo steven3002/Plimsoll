@@ -2,6 +2,23 @@
 
 ## Workflow
 
+- **Planning (people, with AI drafting):** the team wrote the product description, the flow (data objects, signed texts, refusals) and a fixed file map before any code. AI drafted the documents; the owner approved the architecture and every change to the spec.
+- **Facts before code:** each fact the code relies on (precompile interfaces, QoreX's signing format, window limits, package versions) was checked by running it, or by reading the source at a pinned commit or a saved page. Facts that couldn't be checked were kept as open questions, not assumed.
+- **Building (AI, unattended, one scope at a time):** an AI coding agent (Claude) worked through six scopes: facts, scaffold, contract, prover and bot, web app, and shipping. Each piece of work went into its own branch and pull request for the owner to merge.
+- **Evidence:** every test run, every deliberate break of a guard (each must make a test fail) and every testnet transaction was logged with its command and date.
+
 ## What was generated
 
+- The Solidity contract `Plimsoll.sol`, its Hardhat tests (including the fail-closed tests) and the Ignition module.
+- The deploy helper scripts `checkPrecompiles.ts` and `exportAbi.ts`.
+- The `merkle-sum` package and its vectors. The vectors come from a separate reference script, so the module isn't tested against itself.
+- The prover and the publisher bot.
+- The web app's pages, the refusal messages and the Vitest tests.
+- The README, `docs/AUDIT.md` and this file.
+
 ## What people did
+
+- Chose the problem and the product, and approved the architecture, the scope and the design decisions.
+- Hold every key: the testnet accounts' funding, QoreX sittings, the faucet, and the QCAI audit runs, which need a signed-in owner.
+- Review and merge every pull request, deploy the web app, and record the demo video.
+- Own Bowline, the shared post-quantum approval library Plimsoll uses. It is developed and released from its own repository.
