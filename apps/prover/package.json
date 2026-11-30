@@ -6,7 +6,7 @@
   "description": "Builds a Plimsoll epoch offline: a balances CSV in; the root, totals and one proof file per customer out.",
   "scripts": {
     "start": "tsx src/cli.ts",
-    "test": "vitest run --passWithNoTests",
+    "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

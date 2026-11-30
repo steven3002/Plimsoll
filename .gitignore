@@ -12,3 +12,6 @@ typechain-types/
 *.log
 .DS_Store
 Thumbs.db
+
+# Prover output: proof files hold each customer's salt
+epoch-*/
