@@ -5,6 +5,7 @@
 - **Planning (people, with AI drafting):** the team wrote the product description, the flow (data objects, signed texts, refusals) and a fixed file map before any code. AI drafted the documents; the owner approved the architecture and every change to the spec.
 - **Facts before code:** each fact the code relies on (precompile interfaces, QoreX's signing format, window limits, package versions) was checked by running it, or by reading the source at a pinned commit or a saved page. Facts that couldn't be checked were kept as open questions, not assumed.
 - **Building (AI, unattended, one scope at a time):** an AI coding agent (Claude) worked through six scopes: facts, scaffold, contract, prover and bot, web app, and shipping. Each piece of work went into its own branch and pull request for the owner to merge.
+- **Security review (1 Dec):** after the build, the agent reviewed the code as an attacker would and reproduced each suspected hole with a failing test or a script run before calling it real. It then fixed each with a regression test, removed each guard on purpose to see its test fail, and redeployed the contract. The owner asked for the review and approved the changes to the flow.
 - **Evidence:** every test run, every deliberate break of a guard (each must make a test fail) and every testnet transaction was logged with its command and date.
 
 ## What was generated
