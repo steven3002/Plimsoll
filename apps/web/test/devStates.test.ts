@@ -1,34 +1,30 @@
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const WEB = resolve(__dirname, "..");
-const MARKER = "Every state (development only)";
+// @ts-expect-error: a plain .mjs build script, without type declarations
+import { filesWithDevCode, MARKERS } from "../scripts/checkNoDevCode.mjs";
 
-describe("the development-only states page", () => {
-  it("exists in the source", () => {
-    expect(readFileSync(join(WEB, "src/dev/DevStates.tsx"), "utf8")).toContain(MARKER);
+const WEB = resolve(__dirname, "..");
+
+describe("the development-only states page stays out of production", () => {
+  it("is loaded only when import.meta.env.DEV is true, and its marker is the one the build check looks for", () => {
+    expect(readFileSync(join(WEB, "src/app/App.tsx"), "utf8")).toMatch(/import\.meta\.env\.DEV \? lazy\(\(\) => import\("\.\.\/dev\/DevStates\.js"\)\) : null/);
+    expect(readFileSync(join(WEB, "src/dev/DevStates.tsx"), "utf8")).toContain(MARKERS[0]);
+    expect(JSON.parse(readFileSync(join(WEB, "package.json"), "utf8")).scripts.build).toContain("scripts/checkNoDevCode.mjs");
   });
 
-  // Built as `pnpm build` builds it: vitest sets NODE_ENV=test, which would make Vite keep development code.
-  // (With NODE_ENV=test the page does end up in the bundle, so this test does catch a leak.)
-  const build = { ...process.env, NODE_ENV: "production" };
-
-  it("is left out of a production build", () => {
-    const out = mkdtempSync(join(tmpdir(), "plimsoll-build-"));
+  it("the build check finds the page's code in a bundle, and passes a clean one", () => {
+    const dir = mkdtempSync(join(tmpdir(), "plimsoll-dist-"));
     try {
-      execFileSync(process.execPath, [join(WEB, "node_modules/vite/bin/vite.js"), "build", "--outDir", out, "--emptyOutDir", "--logLevel", "error"], { cwd: WEB, stdio: "pipe", env: build });
-      const files = readdirSync(join(out, "assets")).filter((f) => f.endsWith(".js"));
-      expect(files.length).toBeGreaterThan(0);
-      for (const f of files) {
-        const js = readFileSync(join(out, "assets", f), "utf8");
-        expect(js).not.toContain(MARKER);
-        expect(js).not.toContain("dev/states");
-      }
+      mkdirSync(join(dir, "assets"));
+      writeFileSync(join(dir, "assets", "index.js"), "console.log('app')");
+      expect(filesWithDevCode(dir)).toEqual([]);
+      writeFileSync(join(dir, "assets", "DevStates.js"), `h1("${MARKERS[0]}")`);
+      expect(filesWithDevCode(dir)).toEqual(["DevStates.js"]);
     } finally {
-      rmSync(out, { recursive: true, force: true });
+      rmSync(dir, { recursive: true, force: true });
     }
-  }, 240_000);
+  });
 });
