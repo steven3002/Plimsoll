@@ -1,6 +1,6 @@
 // Written by apps/contracts/scripts/exportAbi.ts; do not edit by hand.
-export const plimsollAddress = null as `0x${string}` | null;
-export const plimsollDeployBlock = null as bigint | null;
+export const plimsollAddress = "0x36e23f5489b8990344055F4e6C5BcB8DBC66Ac00" as `0x${string}` | null;
+export const plimsollDeployBlock = 11064960n as bigint | null;
 export const plimsollAbi = [
   {
     "inputs": [
