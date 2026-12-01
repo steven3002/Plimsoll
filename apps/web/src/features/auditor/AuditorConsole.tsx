@@ -3,11 +3,12 @@ import { useState } from "react";
 import type { Hex } from "viem";
 import { useAccount, usePublicClient, useReadContracts } from "wagmi";
 
+import { CHAIN_ID } from "../../chain/rest.js";
 import { plimsollAbi } from "../../chain/generated/contracts.js";
 import { AddressFull } from "../../ui/AddressFull.js";
 import { Notice } from "../../ui/Notice.js";
-import { refusal } from "../../ui/refusals.js";
-import { formatFusd, formatQor } from "../dashboard/epochStats.js";
+import { COULD_NOT_CHECK, refusal } from "../../ui/refusals.js";
+import { failedReads, formatFusd, formatQor, nextEpochProblem } from "../dashboard/epochStats.js";
 import { expiresIn, newNonce } from "../reserves/reserveText.js";
 
 const APPROVAL_TTL_SECONDS = 60 * 60;
@@ -41,14 +42,15 @@ function save(name: string, value: unknown) {
 
 export function AuditorConsole({ contract }: { contract: `0x${string}` }) {
   const { address } = useAccount();
-  const client = usePublicClient();
+  const client = usePublicClient({ chainId: CHAIN_ID });
   const reads = useReadContracts({
     contracts: [
-      { address: contract, abi: plimsollAbi, functionName: "auditor" },
-      { address: contract, abi: plimsollAbi, functionName: "epochCount" },
+      { address: contract, abi: plimsollAbi, functionName: "auditor", chainId: CHAIN_ID },
+      { address: contract, abi: plimsollAbi, functionName: "epochCount", chainId: CHAIN_ID },
     ],
   });
-  const [auditor, epochCount] = (reads.data ?? []).map((r) => r.result) as [string?, bigint?];
+  const unreadable = !reads.isLoading && (Boolean(reads.error) || failedReads(reads.data));
+  const [auditor, epochCount] = unreadable ? [undefined, undefined] : ((reads.data ?? []).map((r) => r.result) as [string?, bigint?]);
   const [root, setRoot] = useState<RootFile | null>(null);
   const [message, setMessage] = useState<{ tone: "ok" | "error" | "warn"; text: string } | null>(null);
 
@@ -60,9 +62,8 @@ export function AuditorConsole({ contract }: { contract: `0x${string}` }) {
       const r = parseRootFile(await file.text());
       if (r.contract.toLowerCase() !== contract.toLowerCase()) throw new Error("This root.json is for a different Plimsoll contract.");
       setRoot(r);
-      if (epochCount !== undefined && BigInt(r.epoch) !== epochCount + 1n) {
-        setMessage({ tone: "warn", text: `Epoch ${epochCount + 1n} is next; this file is for epoch ${r.epoch}.` });
-      }
+      const problem = nextEpochProblem(epochCount, BigInt(r.epoch));
+      if (problem) setMessage({ tone: "warn", text: problem });
     } catch (err) {
       setMessage({ tone: "error", text: err instanceof Error ? err.message : String(err) });
     }
@@ -72,6 +73,8 @@ export function AuditorConsole({ contract }: { contract: `0x${string}` }) {
     setMessage(null);
     try {
       if (!root || !address || !client) return;
+      const problem = nextEpochProblem(epochCount, BigInt(root.epoch));
+      if (problem) throw new Error(problem);
       if (!auditor || address.toLowerCase() !== auditor.toLowerCase()) throw new Error("Connect the registered auditor's account to sign epochs.");
       if (!detectQorex().canSignText) throw new Error("Signing needs QoreX with text signing, on QoreChain testnet.");
       const nonce = newNonce();
@@ -93,7 +96,8 @@ export function AuditorConsole({ contract }: { contract: `0x${string}` }) {
     <section>
       <h1>Auditor console</h1>
       <p>Check the exchange's totals for the next epoch, then sign them with your post-quantum key. The publisher bot can submit only what you sign.</p>
-      <p>Registered auditor: {auditor ? <AddressFull address={auditor} /> : "…"}. Next epoch: {epochCount !== undefined ? (epochCount + 1n).toString() : "…"}.</p>
+      <p>Registered auditor: {auditor ? <AddressFull address={auditor} /> : "…"}. Next epoch: {epochCount !== undefined ? (epochCount + 1n).toString() : unreadable ? "not checked" : "…"}.</p>
+      {unreadable && <Notice tone="error">{COULD_NOT_CHECK} Nothing can be signed until the next epoch is known.</Notice>}
       <label className="file">Open root.json <input type="file" accept="application/json,.json" onChange={(e) => open(e.target.files?.[0])} /></label>
       {root && (
         <table>
@@ -106,7 +110,7 @@ export function AuditorConsole({ contract }: { contract: `0x${string}` }) {
           </tbody>
         </table>
       )}
-      <button type="button" onClick={sign} disabled={!root || !address}>Sign epoch {root?.epoch ?? ""}</button>
+      <button type="button" onClick={sign} disabled={!root || !address || nextEpochProblem(epochCount, BigInt(root.epoch)) !== null}>Sign epoch {root?.epoch ?? ""}</button>
       {message && <Notice tone={message.tone}>{message.text}</Notice>}
     </section>
   );

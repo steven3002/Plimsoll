@@ -15,3 +15,6 @@ export async function bankBalance(qorAddress: string, denom: string): Promise<bi
   const body = (await res.json()) as { balances?: { denom: string; amount: string }[] };
   return BigInt(body.balances?.find((b) => b.denom === denom)?.amount ?? "0");
 }
+
+/** The EVM chain Plimsoll runs on; every read and write is pinned to it, whatever network the wallet is on. */
+export const CHAIN_ID = 9800;

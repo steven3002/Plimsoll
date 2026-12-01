@@ -69,3 +69,6 @@ export function contractRefusal(name: string, args: readonly unknown[], action: 
       return `The contract refused this (${name}).`;
   }
 }
+
+/** What the page says when QoreChain can't be read: never a raw network error, never a success. */
+export const COULD_NOT_CHECK = "Couldn't read QoreChain testnet just now, so nothing here has been checked. Try again in a moment.";

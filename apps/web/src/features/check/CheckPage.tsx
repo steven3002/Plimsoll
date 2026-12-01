@@ -3,9 +3,11 @@ import { useState } from "react";
 import type { Hex } from "viem";
 import { usePublicClient } from "wagmi";
 
+import { CHAIN_ID } from "../../chain/rest.js";
 import { plimsollAbi } from "../../chain/generated/contracts.js";
 import { Notice } from "../../ui/Notice.js";
-import { formatFusd, formatQor } from "../dashboard/epochStats.js";
+import { COULD_NOT_CHECK } from "../../ui/refusals.js";
+import { epochNote, formatFusd, formatQor } from "../dashboard/epochStats.js";
 import { DisputeForm } from "../disputes/DisputeForm.js";
 
 export interface CheckResult {
@@ -26,19 +28,28 @@ export function checkProof(proof: ProofFile, onChain: { root: Hex; liabQor: bigi
 }
 
 export function CheckPage({ contract }: { contract: `0x${string}` }) {
-  const client = usePublicClient();
+  const client = usePublicClient({ chainId: CHAIN_ID });
   const [proof, setProof] = useState<ProofFile | null>(null);
   const [result, setResult] = useState<CheckResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [latest, setLatest] = useState<bigint | null>(null);
 
   async function open(file: File | undefined) {
     setProof(null);
     setResult(null);
     setError(null);
+    setLatest(null);
     if (!file || !client) return;
+    let p: ProofFile;
     try {
-      const p = parseProofFile(JSON.parse(await file.text()));
+      p = parseProofFile(JSON.parse(await file.text()));
       if (p.contract.toLowerCase() !== contract.toLowerCase()) throw new Error("This proof file is for a different Plimsoll contract.");
+      rootFromProof(p);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+      return;
+    }
+    try {
       const epoch = BigInt(p.epoch);
       const count = await client.readContract({ address: contract, abi: plimsollAbi, functionName: "epochCount" });
       let onChain = null;
@@ -47,9 +58,10 @@ export function CheckPage({ contract }: { contract: `0x${string}` }) {
         onChain = { root: e[0], liabQor: e[1], liabFusd: e[2] };
       }
       setProof(p);
+      setLatest(count);
       setResult(checkProof(p, onChain));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+    } catch {
+      setError(COULD_NOT_CHECK);
     }
   }
 
@@ -63,6 +75,7 @@ export function CheckPage({ contract }: { contract: `0x${string}` }) {
         <>
           <Notice tone={result.included ? "ok" : "warn"}>{result.message}</Notice>
           <p>Account <b>{proof.accountId}</b>, epoch {proof.epoch}. Your entry's hash: <code className="wrap">{result.leaf}</code></p>
+          {latest !== null && epochNote(BigInt(proof.epoch), latest) && <Notice tone="warn">{epochNote(BigInt(proof.epoch), latest)}</Notice>}
           {BigInt(proof.epoch) >= 1n && <DisputeForm contract={contract} epoch={BigInt(proof.epoch)} leafHash={result.leaf} />}
         </>
       )}
