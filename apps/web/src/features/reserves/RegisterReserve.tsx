@@ -1,6 +1,6 @@
 import { keyStatus } from "bowline";
 import { useQuery } from "@tanstack/react-query";
-import { CircleCheck, CircleX, Copy } from "lucide-react";
+import { CircleCheck, CircleX, Copy, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { isAddress, type Hex } from "viem";
 import { useAccount, usePublicClient, useReadContracts, useWriteContract } from "wagmi";
@@ -117,7 +117,7 @@ export function RegisterReserve({ contract }: { contract: `0x${string}` }) {
         <p className="mono text-[18px] font-semibold">{unreadable ? "not checked" : `${count} of 20`}</p>
       </div>
       <p className="mt-3 max-w-[62ch] text-[17px] leading-7 text-muted">A reserve counts only after it proves, with its own post-quantum key, that it belongs to <b className="text-ink">{exchangeId ?? "…"}</b>. At most 20.</p>
-      {unreadable && <Notice tone="error">{COULD_NOT_CHECK}</Notice>}
+      {unreadable && <Notice tone="warn" action={<button type="button" className="btn-dark" onClick={() => reads.refetch()}><RefreshCw size={16} aria-hidden /> Try again</button>}>{COULD_NOT_CHECK}</Notice>}
       <ul className="mt-6 grid gap-3 md:grid-cols-2">
         {reserves?.map((r) => (
           <li key={r} className="rounded-[18px] border-1.5 border-line p-4">

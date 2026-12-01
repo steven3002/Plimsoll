@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 
 import { plimsollAddress } from "../chain/generated/contracts.js";
@@ -8,8 +9,11 @@ import { VerdictExample } from "../features/dashboard/Verdict.js";
 import { Landing } from "../features/landing/Landing.js";
 import { RegisterReserve } from "../features/reserves/RegisterReserve.js";
 import { SignReserve } from "../features/reserves/SignReserve.js";
-import { Notice } from "../ui/Notice.js";
 import { Layout } from "./Layout.js";
+import { NotFound } from "./Problems.js";
+
+// A development-only page showing every state; `import.meta.env.DEV` is false in a production build, so it is left out.
+const DevStates = import.meta.env.DEV ? lazy(() => import("../dev/DevStates.js")) : null;
 
 /** Pages that read the contract; before deployment they say so and show what will appear. */
 function Deployed({ page: Page }: { page: (props: { contract: `0x${string}` }) => React.ReactNode }) {
@@ -29,7 +33,8 @@ export function App() {
           <Route path="auditor" element={<Deployed page={AuditorConsole} />} />
           <Route path="reserves" element={<Deployed page={RegisterReserve} />} />
           <Route path="reserves/sign" element={<Deployed page={SignReserve} />} />
-          <Route path="*" element={<div className="wrap-page"><Notice tone="info">This page doesn't exist.</Notice></div>} />
+          {DevStates && <Route path="dev/states" element={<Suspense fallback={null}><DevStates /></Suspense>} />}
+          <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
     </BrowserRouter>

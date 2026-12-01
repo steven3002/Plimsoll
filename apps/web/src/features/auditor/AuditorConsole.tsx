@@ -1,5 +1,5 @@
 import { detectQorex, signText } from "bowline";
-import { CircleCheck, CircleX, Download } from "lucide-react";
+import { CircleCheck, CircleX, Download, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import type { Address, Hex } from "viem";
 import { useAccount, usePublicClient, useReadContracts } from "wagmi";
@@ -138,7 +138,7 @@ export function AuditorConsole({ contract }: { contract: `0x${string}` }) {
         </div>
         <div><p className="label">Next epoch</p><p className="mono mt-1 text-[20px] font-semibold">{epochCount !== undefined ? (epochCount + 1n).toString() : unreadable ? "not checked" : "…"}</p></div>
       </div>
-      {unreadable && <Notice tone="error">{COULD_NOT_CHECK} Nothing can be signed until the next epoch is known.</Notice>}
+      {unreadable && <Notice tone="warn" action={<button type="button" className="btn-dark" onClick={() => reads.refetch()}><RefreshCw size={16} aria-hidden /> Try again</button>}>{COULD_NOT_CHECK} Nothing can be signed until the next epoch is known.</Notice>}
 
       <div className="mt-8"><StepBar steps={["Open root.json", "Review", "Sign", "Published"]} current={step} /></div>
 

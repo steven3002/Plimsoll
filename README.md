@@ -48,7 +48,7 @@
 | `packages/merkle-sum` | One Merkle-sum implementation, shared by the prover and the browser, with fixed test vectors. |
 | `apps/prover` | Command line: a balances CSV in; `root.json` and one proof file per customer out. Nothing is uploaded. |
 | `apps/publisher` | Command line for the publisher bot: keeps its own scoped window and submits auditor-signed epochs. |
-| `apps/web` | React app from the `create-qorechain-dapp` viem-wagmi template: dashboard, customer check and disputes, auditor console, reserve registration. |
+| `apps/web` | React app from the `create-qorechain-dapp` viem-wagmi template: a landing page with the live verdict and a no-wallet sample check (`/`), the dashboard (`/dashboard`), customer check and disputes (`/check`), auditor console (`/auditor`), reserve list (`/reserves`) and reserve signing (`/reserves/sign`). |
 | `docs/AUDIT.md` | The two-stage QCAI audit and every post-quantum call explained. |
 
 ## How it's made
@@ -136,7 +136,7 @@ Measured gas: `publishEpoch` with 2 reserves 552,875 (`eth_estimateGas`), plus a
 - `packages/merkle-sum`: 11 tests on fixed vectors for 1, 2, 3 and 5 customers, plus tampered, malformed and oversized proofs.
 - `apps/prover`: 10 tests; negative, fractional, malformed and oversized balances and capital-letter duplicates are refused, customers are shuffled, and files are private.
 - `apps/publisher`: 8 tests: the bot refuses a contract other than its own and an expired approval, and keeps its window scoped to Plimsoll.
-- `apps/web`: 41 Vitest tests: the signed texts against the vectors shared with the contract tests, the Merkle-sum vectors in the web build, the epoch figures, the age and live checks, every refusal message, and the fail-closed rules.
+- `apps/web`: 60 Vitest tests: the signed texts against the vectors shared with the contract tests, the Merkle-sum vectors in the web build, the epoch figures, the age and live checks, every refusal message, and the fail-closed rules; also the load-line rules (0-based track, ratios rounded down, nothing owed never shown as 100%), the inclusion ladder against `rootFromProof`, the sample proof file against epoch 3's published root, the one-notice-at-a-time rule, and that the development-only states page is left out of the production build.
 
 ## Audit
 

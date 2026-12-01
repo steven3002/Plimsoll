@@ -9,6 +9,7 @@ import { Wordmark } from "../ui/Logo.js";
 import { Notice } from "../ui/Notice.js";
 import { PAGE_NOTICE_TEXT, pageNotice } from "../ui/pageNotice.js";
 import { useOnline } from "../ui/useOnline.js";
+import { ErrorBoundary } from "./Problems.js";
 import { WalletButton } from "./WalletButton.js";
 
 export const DEMO_SENTENCE = "Testnet demo: the exchange, its customers and their balances are demo data on QoreChain testnet. No real funds.";
@@ -129,6 +130,7 @@ function Footer() {
 export function Layout() {
   const { chainId, isConnected } = useAccount();
   const online = useOnline();
+  const { pathname } = useLocation();
   const notice = pageNotice({ online, connected: isConnected, chainId, deployed: Boolean(plimsollAddress) });
   return (
     <div className="min-h-screen bg-ink p-2 sm:p-4 lg:p-6">
@@ -141,7 +143,7 @@ export function Layout() {
           </div>
         )}
         <main id="main" tabIndex={-1} className="pb-12 pt-4 outline-none sm:pb-16">
-          <Outlet />
+          <ErrorBoundary resetKey={pathname}><Outlet /></ErrorBoundary>
         </main>
       </div>
       <Footer />
