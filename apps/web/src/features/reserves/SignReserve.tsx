@@ -1,6 +1,6 @@
 import { detectQorex, keyStatus, signText } from "bowline";
 import { useQuery } from "@tanstack/react-query";
-import { CircleCheck, CircleX, Copy, Download } from "lucide-react";
+import { CircleCheck, CircleX, Copy, Download, RefreshCw } from "lucide-react";
 import { useMemo, useState } from "react";
 import { getAddress } from "viem";
 import { useAccount, usePublicClient, useReadContracts } from "wagmi";
@@ -104,7 +104,7 @@ export function SignReserve({ contract }: { contract: `0x${string}` }) {
             parts={[["Plimsoll", "v1 · reserve"], ["Chain", "9800"], ["Contract", contract], ["Reserve", address ?? "connect QoreX to fill this in"], ["Exchange", exchangeId ?? "…"], ["Expires", "24 hours after you sign"], ["Nonce", previewNonce.toString()]]}
             note="Plimsoll builds this text and checks it matches the contract's own copy before QoreX opens; if they differ, nothing is signed."
           />
-          {precheck && address && <Notice tone={already ? "info" : "warn"}>{precheck}</Notice>}
+          {precheck && address && <Notice tone={already ? "info" : "warn"} action={precheck === COULD_NOT_CHECK ? <button type="button" className="btn-dark" onClick={() => { void reads.refetch(); void key.refetch(); }}><RefreshCw size={16} aria-hidden /> Try again</button> : undefined}>{precheck}</Notice>}
           {step !== "review" && <TxSteps step={step} signOnly />}
           <button type="button" className="btn-primary mt-5" onClick={sign} disabled={Boolean(precheck) || step !== "review"}>Sign ownership statement in QoreX</button>
         </>

@@ -15,6 +15,7 @@ import { createRoot } from "react-dom/client";
 import { WagmiProvider } from "wagmi";
 
 import { App } from "./app/App.js";
+import { ErrorBoundary } from "./app/Problems.js";
 import { config } from "./wagmi.js";
 
 const queryClient = new QueryClient();
@@ -30,6 +31,7 @@ if (!container) {
 
 createRoot(container).render(
   <React.StrictMode>
+    <ErrorBoundary inFrame={false}>
     <WagmiProvider config={config}>
       <QueryClientProvider client={queryClient}>
         <RainbowKitProvider
@@ -44,5 +46,6 @@ createRoot(container).render(
         </RainbowKitProvider>
       </QueryClientProvider>
     </WagmiProvider>
+    </ErrorBoundary>
   </React.StrictMode>,
 );
