@@ -1,0 +1,122 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Every colour here comes from tailwind.config.js; each text and control pair was computed against WCAG 2.2 AA. */
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-ink font-sans text-ink antialiased;
+    overflow-x: hidden;
+  }
+  ::selection {
+    @apply bg-lime text-ink;
+  }
+  /* A visible 2px ring on every focusable element; lime on the dark frame. */
+  :focus-visible {
+    outline: 2px solid #245efe;
+    outline-offset: 2px;
+  }
+  .on-ink :focus-visible {
+    outline-color: #cef888;
+  }
+  code,
+  kbd,
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  .window {
+    @apply relative mx-auto w-full max-w-[1320px] rounded-[20px] bg-white sm:rounded-[28px];
+  }
+  .wrap-page {
+    @apply mx-auto w-full max-w-[1120px] px-4 sm:px-8;
+  }
+  .btn,
+  .btn-primary,
+  .btn-dark,
+  .btn-quiet {
+    @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border-1.5 border-ink px-6 text-[15px] font-semibold transition-[transform,box-shadow,background-color] duration-150 ease-out;
+  }
+  .btn-primary {
+    @apply bg-lime text-ink shadow-press hover:translate-y-px hover:shadow-press-sm active:translate-y-[3px] active:shadow-none;
+  }
+  .btn-dark {
+    @apply bg-ink text-white hover:bg-ink-2;
+  }
+  .btn-quiet {
+    @apply bg-white text-ink hover:bg-soft;
+  }
+  :is(.btn, .btn-primary, .btn-dark, .btn-quiet):disabled,
+  :is(.btn, .btn-primary, .btn-dark, .btn-quiet)[aria-disabled="true"] {
+    @apply cursor-not-allowed border-muted bg-check-tint text-muted shadow-none hover:translate-y-0 active:translate-y-0;
+  }
+  .link {
+    @apply font-semibold text-link underline decoration-1 underline-offset-[3px] hover:decoration-2;
+  }
+  .card {
+    @apply rounded-[22px] border-1.5 border-ink bg-white;
+  }
+  .panel {
+    @apply rounded-[18px] bg-soft;
+  }
+  .eyebrow {
+    @apply inline-flex items-center rounded-full border border-line bg-white px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted;
+  }
+  .h-display {
+    @apply text-[40px] font-bold leading-[1.02] tracking-display sm:text-[56px] lg:text-[64px];
+  }
+  .h-page {
+    @apply text-[30px] font-bold leading-[1.08] tracking-tightish sm:text-[40px];
+  }
+  .h-section {
+    @apply text-[26px] font-bold leading-[1.1] tracking-tightish sm:text-[34px];
+  }
+  .label {
+    @apply text-[12px] font-semibold uppercase tracking-[0.08em] text-muted;
+  }
+  .mono {
+    @apply font-mono;
+    font-variant-numeric: tabular-nums;
+  }
+  .field {
+    @apply min-h-[48px] w-full rounded-[14px] border-1.5 border-ink bg-white px-4 text-base;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Readable defaults for pages not yet rebuilt on the new components. */
+@layer components {
+  .legacy h1 { @apply h-page mb-4; }
+  .legacy h2 { @apply mb-2 mt-8 text-xl font-bold; }
+  .legacy p { @apply my-2; }
+  .legacy table { @apply my-3 w-full border-collapse text-left text-[15px]; }
+  .legacy th, .legacy td { @apply border-b border-line px-2 py-2 align-top; }
+  .legacy button:not([class]) { @apply my-2 mr-2 inline-flex min-h-[44px] items-center rounded-full bg-ink px-5 font-semibold text-white disabled:opacity-50; }
+  .legacy textarea { @apply w-full rounded-[14px] border-1.5 border-ink p-3 font-mono text-xs; }
+  .legacy .muted { @apply text-[15px] text-muted; }
+  .legacy .card { @apply mt-4 p-4; }
+  .legacy .address { @apply inline-flex flex-col; }
+  .legacy .address small { @apply text-muted; }
+  .legacy .wrap { @apply break-all; }
+  .legacy dt { @apply mt-2 font-semibold; }
+  .legacy .plain li { @apply my-1; }
+  .legacy .file input { @apply my-2 block; }
+}

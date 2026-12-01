@@ -154,6 +154,15 @@ The contract goes through QCAI's two-stage audit with the same EVM/Solidity sett
 - **A proof file shows the balance of the customer next to yours in the tree** (never a name). The prover shuffles the order each epoch.
 - **Testnet only.** QoreChain's PQC precompiles are active on testnet.
 
+## Design and credits
+
+- **Fonts**, self-hosted through [Fontsource](https://fontsource.org) 5.3.0, latin subsets only: [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans) for the interface and [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) for amounts, addresses and hashes. Both are under the SIL Open Font License 1.1.
+- **Icons**: [Lucide](https://lucide.dev) (`lucide-react` 1.85.0, ISC; icons derived from Feather are MIT).
+- **Styling**: [Tailwind CSS](https://tailwindcss.com) 3.4.19 with PostCSS and Autoprefixer (all MIT). Version 3 because version 4 needs Safari 16.4, and the QoreX app supports iOS from 15.1.
+- Visual style inspired by designs on Dribbble.
+
+Every text and control colour pair meets WCAG 2.2 AA contrast. Status always comes with an icon and words, never colour alone.
+
 ## Credits
 
 - [`create-qorechain-dapp`](https://www.npmjs.com/package/create-qorechain-dapp) 0.14.0 (hardhat and viem-wagmi templates), `@qorechain/sdk`, `@qorechain/evm` and `@qorechain/qorex-rainbowkit` by QoreChain.
