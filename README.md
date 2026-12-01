@@ -2,7 +2,7 @@
 
 **Proof of reserves that a quantum computer can't fake, and that every customer can check.**
 
-> **Status:** built for the QoreChain *Build Before Q-Day* fest on QoreChain testnet (`qorechain-diana`, EVM chain id 9800). The contract, the prover, the publisher bot and the web app are complete and tested locally. The testnet deployment and its addresses are added below once the deployer account is funded.
+> **Status:** built for the QoreChain *Build Before Q-Day* fest and deployed on QoreChain testnet (`qorechain-diana`, EVM chain id 9800). Three epochs have been published on chain by the publisher bot (see [Testnet](#testnet)). The two-stage QCAI audit and the public web deployment are in progress.
 
 ## Why
 
@@ -101,12 +101,28 @@ pnpm --filter contracts export:abi        # writes apps/web/src/chain/generated/
 
 ## Testnet
 
-| What | Address |
-|---|---|
-| Plimsoll | to be added after the testnet deploy |
-| fUSD (FestUSD, 6 decimals) | `0x97143B771D34ddb9130b807b135Ae675A5a963CA` |
+| What | 0x address | qor1 address |
+|---|---|---|
+| Plimsoll | `0x36e23f5489b8990344055F4e6C5BcB8DBC66Ac00` | `qor1xm3r74yfhzvsx3q9ta8xck7t3k7xdtqqt4mjds` |
+| Exchange admin (deployer) | `0x73F8CC8Cf044B990AACCDDe2d43cB5331DC2f22d` | `qor1w0uver8sgjuep2kvmh3dg094xvwu9u3dc8lhva` |
+| Auditor (pinned key) | `0xd22b2CCcbed549Ac949825FF9E23b4F988563AD6` | `qor16g4jen9764y6e9ycyhleuga5lxy9vwkk05v5ja` |
+| Publisher bot | `0xa3C0746630Bd2F3DdB5c09B8Ed0f9104e8151438` | `qor150q8ge3sh5hnmk6upxuw6ru3qn5p29pcc9d32s` |
+| fUSD (FestUSD, 6 decimals) | `0x97143B771D34ddb9130b807b135Ae675A5a963CA` | |
 
-The ABI and address the web app uses are in [`apps/web/src/chain/generated/contracts.ts`](apps/web/src/chain/generated/contracts.ts), written by `apps/contracts/scripts/exportAbi.ts`.
+Deployed in transaction `0x0f023e0616ae2c81f159a91acce3f2e39698909a8f28bb86ece6cc02b9c321fd` (block 11,064,960). The deployment record is in `apps/contracts/ignition/deployments/chain-9800/`. The ABI and address the web app uses are in [`apps/web/src/chain/generated/contracts.ts`](apps/web/src/chain/generated/contracts.ts), written by `apps/contracts/scripts/exportAbi.ts`.
+
+**Demo run on testnet (1 Dec 2026).** Scripted accounts played the reserves, the auditor and a customer, each signing with its own registered ML-DSA-87 key; the customers' balances are demo data.
+
+| Step | Result | Transaction |
+|---|---|---|
+| Two reserves registered on their own signatures | `ReserveAdded` | `0xd126ba1a…cdba22`, `0xb3394af1…9f1c` |
+| Epoch 1, published by the bot inside its scoped window (Plimsoll only) | SOLVENT: QOR 328.61%, fUSD 133.33%, 100% quantum-protected | `0xb25f7d54…35ccc2` |
+| The bot's window, asked to send to another contract | refused by the chain | — |
+| A fake epoch signed with the bot's own key | refused (`BadSignature`) | — |
+| Epoch 2; a customer's proof file checked against the root; a signed dispute | included; dispute recorded; a second dispute refused (`AlreadyDisputed`) | `0x7a140251…6d3b2`, `0xa2108683…0f22` |
+| Funds moved out of a reserve; epoch 3 | SHORTFALL in QOR (91.51%); fUSD still covered | `0x9ee9f252…af0d` |
+
+Measured gas: `publishEpoch` with 2 reserves 538,492 (`eth_estimateGas`), plus about 14,600 per extra reserve. 20 reserves come to roughly 800,000.
 
 ## Tests
 
