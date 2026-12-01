@@ -1,5 +1,6 @@
 import { parseProofFile, rootFromProof, type ProofFile } from "merkle-sum";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import type { Hex } from "viem";
 import { usePublicClient } from "wagmi";
 
@@ -35,6 +36,13 @@ export function CheckPage({ contract }: { contract: `0x${string}` }) {
   const [error, setError] = useState<string | null>(null);
   const [latest, setLatest] = useState<bigint | null>(null);
   const [published, setPublished] = useState<OnChain | null>(null);
+  const [params] = useSearchParams();
+  const sample = params.get("sample") === "1";
+  useEffect(() => {
+    if (!sample || !client) return;
+    fetch("/demo/demo-alice-epoch-3.json").then((r) => r.text()).then((t) => open(new File([t], "demo-alice-epoch-3.json")), () => setError(COULD_NOT_CHECK));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sample, client]);
 
   async function open(file: File | undefined) {
     setProof(null);
