@@ -166,7 +166,7 @@ Every text and control colour pair meets WCAG 2.2 AA contrast. Status always com
 ## Credits
 
 - [`create-qorechain-dapp`](https://www.npmjs.com/package/create-qorechain-dapp) 0.14.0 (hardhat and viem-wagmi templates), `@qorechain/sdk`, `@qorechain/evm` and `@qorechain/qorex-rainbowkit` by QoreChain.
-- Bowline, our open-source post-quantum approval library for QoreChain (`PQApproval`, `PQText`, `approvalText`, `signText`, `keyStatus` and its Hardhat test doubles), used by name as a dependency; repository link to follow with its public tag.
+- [Bowline](https://github.com/steven3002/bowline) 0.3.0, our open-source post-quantum approval library for QoreChain (`PQApproval`, `PQText`, `approvalText`, `signText`, `keyStatus` and its Hardhat test doubles), used by name as a dependency (`github:steven3002/bowline#v0.3.0`).
 - OpenZeppelin Contracts (`Strings`, through Bowline), Hardhat 3, viem, wagmi, RainbowKit, React, React Router, Vite, Vitest, tsx, TypeScript and pnpm.
 
 ## License
