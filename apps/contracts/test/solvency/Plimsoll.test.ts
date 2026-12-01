@@ -7,9 +7,9 @@ import { artifacts, network } from "hardhat";
 import { getAddress, keccak256, numberToHex, toHex, type Address, type Hex } from "viem";
 
 type Vectors = {
-  reserve: { contract: string; reserve: string; exchangeId: string; nonce: string; text: string }[];
-  epoch: { contract: string; epoch: string; root: string; liabQor: string; liabFusd: string; nonce: string; liabilitiesHash: string; text: string }[];
-  dispute: { contract: string; epoch: string; leafHash: string; nonce: string; text: string }[];
+  reserve: { contract: string; reserve: string; exchangeId: string; expiresAt: string; nonce: string; text: string }[];
+  epoch: { contract: string; auditor: string; epoch: string; root: string; liabQor: string; liabFusd: string; expiresAt: string; nonce: string; liabilitiesHash: string; text: string }[];
+  dispute: { contract: string; account: string; epoch: string; leafHash: string; nonce: string; text: string }[];
 };
 const vectors: Vectors = JSON.parse(readFileSync(new URL("../vectors/texts.json", import.meta.url), "utf8"));
 
@@ -36,16 +36,27 @@ async function setup(exchangeId = EXCHANGE) {
   const setFusd = (who: Address, units: bigint) =>
     provider.request({ method: "hardhat_setStorageAt", params: [FUSD, numberToHex(BigInt(who)), numberToHex(units, { size: 32 })] });
 
-  async function addReserve(signer: PreVerifiedSigner, nonce = 1n) {
-    const text = await plimsoll.read.reserveText([signer.signer, nonce]);
-    const { signatureHex } = await signer.sign(CHAIN, text);
-    return plimsoll.write.addReserve([signer.signer, nonce, signatureHex]);
+  const chainClient = await viem.getPublicClient();
+  const expiryIn = async (seconds = 3600) => BigInt((await chainClient.getBlock()).timestamp) + BigInt(seconds);
+  const warp = async (seconds: number) => {
+    await provider.request({ method: "evm_increaseTime", params: [seconds] });
+    await provider.request({ method: "evm_mine", params: [] });
+  };
+
+  async function reserveApproval(signer: PreVerifiedSigner, nonce = 1n, expiresAt?: bigint) {
+    const exp = expiresAt ?? (await expiryIn(86_400));
+    const { signatureHex } = await signer.sign(CHAIN, await plimsoll.read.reserveText([signer.signer, exp, nonce]));
+    return [signer.signer, exp, nonce, signatureHex] as const;
   }
-  async function epochApproval(epoch: bigint, liabQor: bigint, liabFusd: bigint, nonce = epoch, by = auditor) {
+  async function addReserve(signer: PreVerifiedSigner, nonce = 1n, expiresAt?: bigint) {
+    return plimsoll.write.addReserve(await reserveApproval(signer, nonce, expiresAt));
+  }
+  async function epochApproval(epoch: bigint, liabQor: bigint, liabFusd: bigint, nonce = epoch, by = auditor, expiresAt?: bigint) {
     const root = keccak256(toHex(`root-${epoch}`));
-    const text = await plimsoll.read.epochText([epoch, root, liabQor, liabFusd, nonce]);
+    const exp = expiresAt ?? (await expiryIn(3600));
+    const text = await plimsoll.read.epochText([epoch, root, liabQor, liabFusd, exp, nonce]);
     const { signatureHex } = await by.sign(CHAIN, text);
-    return [epoch, root, liabQor, liabFusd, nonce, signatureHex] as const;
+    return [epoch, root, liabQor, liabFusd, exp, nonce, signatureHex] as const;
   }
   const publish = async (epoch: bigint, liabQor: bigint, liabFusd: bigint, nonce = epoch) =>
     plimsoll.write.publishEpoch(await epochApproval(epoch, liabQor, liabFusd, nonce), asPublisher);
@@ -57,7 +68,7 @@ async function setup(exchangeId = EXCHANGE) {
     await addReserve(b);
     return { a, b };
   }
-  return { viem, provider, plimsoll, auditor, key, addReserve, epochApproval, publish, twoReserves, setQor, setFusd, asPublisher, admin, auditorW, publisherW, reserveA, reserveB, customer, other };
+  return { viem, provider, plimsoll, auditor, key, addReserve, reserveApproval, epochApproval, publish, twoReserves, setQor, setFusd, asPublisher, admin, auditorW, publisherW, reserveA, reserveB, customer, other, expiryIn, warp, chainClient };
 }
 
 describe("Plimsoll: deployment", () => {
@@ -96,13 +107,14 @@ describe("Plimsoll: reserves", () => {
   });
 
   it("refuses a forged approval, a non-admin caller and a second registration", async () => {
-    const { viem, plimsoll, key, addReserve, reserveA, other } = await setup();
+    const { viem, plimsoll, key, addReserve, reserveApproval, expiryIn, reserveA, other } = await setup();
     const a = await key(reserveA.account.address, 3);
     const thief = await key(other.account.address, 9);
-    const forged = await thief.sign(CHAIN, await plimsoll.read.reserveText([a.signer, 1n]));
-    await viem.assertions.revertWithCustomError(plimsoll.write.addReserve([a.signer, 1n, forged.signatureHex]), plimsoll, "BadSignature");
-    const { signatureHex } = await a.sign(CHAIN, await plimsoll.read.reserveText([a.signer, 1n]));
-    await viem.assertions.revertWithCustomError(plimsoll.write.addReserve([a.signer, 1n, signatureHex], { account: other.account }), plimsoll, "NotAdmin");
+    const exp = await expiryIn(600);
+    const forged = await thief.sign(CHAIN, await plimsoll.read.reserveText([a.signer, exp, 1n]));
+    await viem.assertions.revertWithCustomError(plimsoll.write.addReserve([a.signer, exp, 1n, forged.signatureHex]), plimsoll, "BadSignature");
+    const [, , , signatureHex] = await reserveApproval(a, 1n, exp);
+    await viem.assertions.revertWithCustomError(plimsoll.write.addReserve([a.signer, exp, 1n, signatureHex], { account: other.account }), plimsoll, "NotAdmin");
     await addReserve(a);
     await viem.assertions.revertWithCustomErrorWithArgs(addReserve(a, 2n), plimsoll, "AlreadyReserve", [getAddress(a.signer)]);
   });
@@ -195,8 +207,9 @@ describe("Plimsoll: epochs", () => {
     await publish(1n, 0n, 0n, 5n);
     const replay = await epochApproval(2n, 0n, 0n, 5n);
     await viem.assertions.revertWithCustomErrorWithArgs(plimsoll.write.publishEpoch(replay, asPublisher), plimsoll, "NonceUsed", [getAddress(auditorW.account.address), 5n]);
-    const [epoch, root, , liabFusd, nonce, sig] = await epochApproval(2n, 1_000n, 0n);
-    await viem.assertions.revertWithCustomError(plimsoll.write.publishEpoch([epoch, root, 1n, liabFusd, nonce, sig], asPublisher), plimsoll, "BadSignature");
+    const [epoch, root, , liabFusd, expiresAt, nonce, sig] = await epochApproval(2n, 1_000n, 0n);
+    await viem.assertions.revertWithCustomError(plimsoll.write.publishEpoch([epoch, root, 1n, liabFusd, expiresAt, nonce, sig], asPublisher), plimsoll, "BadSignature");
+    await viem.assertions.revertWithCustomError(plimsoll.write.publishEpoch([epoch, root, 1_000n, liabFusd, expiresAt + 1n, nonce, sig], asPublisher), plimsoll, "BadSignature");
   });
 
   it("refuses an epoch not signed by the pinned auditor key", async () => {
@@ -217,7 +230,7 @@ describe("Plimsoll: disputes", () => {
     const customer = await s.key(s.customer.account.address, 5);
     const leaf = keccak256(toHex("leaf"));
     const sign = async (epoch: bigint, nonce: bigint) =>
-      (await customer.sign(CHAIN, await s.plimsoll.read.disputeText([epoch, leaf, nonce]))).signatureHex;
+      (await customer.sign(CHAIN, await s.plimsoll.read.disputeText([s.customer.account.address, epoch, leaf, nonce]))).signatureHex;
     return { ...s, leaf, sign, asCustomer: { account: s.customer.account } };
   }
 
@@ -244,19 +257,94 @@ describe("Plimsoll: signed texts", () => {
   it("builds the reserve, epoch and dispute texts of the shared vectors", async () => {
     for (const v of vectors.reserve) {
       const { plimsoll } = await setup(v.exchangeId);
-      const text = await plimsoll.read.reserveText([v.reserve as Address, BigInt(v.nonce)]);
+      const text = await plimsoll.read.reserveText([v.reserve as Address, BigInt(v.expiresAt), BigInt(v.nonce)]);
       assert.equal(text, v.text.replace(v.contract.toLowerCase(), plimsoll.address.toLowerCase()));
     }
-    const { plimsoll } = await setup();
-    const here = (t: string, c: string) => t.replace(c.toLowerCase(), plimsoll.address.toLowerCase());
+    const { plimsoll, auditorW } = await setup();
+    const here = (t: string, v: { contract: string; auditor?: string }) => {
+      const onContract = t.replace(v.contract.toLowerCase(), plimsoll.address.toLowerCase());
+      return v.auditor ? onContract.replace(v.auditor.toLowerCase(), auditorW.account.address.toLowerCase()) : onContract;
+    };
     for (const v of vectors.epoch) {
       assert.equal(await plimsoll.read.liabilitiesHash([BigInt(v.liabQor), BigInt(v.liabFusd)]), v.liabilitiesHash);
-      const text = await plimsoll.read.epochText([BigInt(v.epoch), v.root as Hex, BigInt(v.liabQor), BigInt(v.liabFusd), BigInt(v.nonce)]);
-      assert.equal(text, here(v.text, v.contract));
+      const text = await plimsoll.read.epochText([BigInt(v.epoch), v.root as Hex, BigInt(v.liabQor), BigInt(v.liabFusd), BigInt(v.expiresAt), BigInt(v.nonce)]);
+      assert.equal(text, here(v.text, v));
     }
     for (const v of vectors.dispute) {
-      const text = await plimsoll.read.disputeText([BigInt(v.epoch), v.leafHash as Hex, BigInt(v.nonce)]);
-      assert.equal(text, here(v.text, v.contract));
+      const text = await plimsoll.read.disputeText([v.account as Address, BigInt(v.epoch), v.leafHash as Hex, BigInt(v.nonce)]);
+      assert.equal(text, here(v.text, v));
     }
+  });
+});
+
+describe("Plimsoll: security regressions", () => {
+  it("refuses an auditor approval after its expiry and accepts it up to the last second", async () => {
+    const { viem, plimsoll, epochApproval, expiryIn, warp, provider, asPublisher } = await setup();
+    const stale = await epochApproval(1n, 0n, 0n, 1n, undefined, await expiryIn(100));
+    await warp(30 * 24 * 3600);
+    await viem.assertions.revertWithCustomErrorWithArgs(plimsoll.write.publishEpoch(stale, asPublisher), plimsoll, "Expired", [stale[4]]);
+    assert.equal(await plimsoll.read.epochCount(), 0n);
+    const lastSecond = await epochApproval(1n, 0n, 0n, 2n, undefined, await expiryIn(100));
+    await provider.request({ method: "evm_setNextBlockTimestamp", params: [Number(lastSecond[4])] });
+    await plimsoll.write.publishEpoch(lastSecond, asPublisher);
+    assert.equal(await plimsoll.read.epochCount(), 1n);
+    const late = await epochApproval(2n, 0n, 0n, 3n, undefined, await expiryIn(100));
+    await provider.request({ method: "evm_setNextBlockTimestamp", params: [Number(late[4]) + 1] });
+    await viem.assertions.revertWithCustomError(plimsoll.write.publishEpoch(late, asPublisher), plimsoll, "Expired");
+  });
+
+  it("refuses a reserve consent after its expiry", async () => {
+    const { viem, plimsoll, key, reserveApproval, expiryIn, warp, reserveA } = await setup();
+    const a = await key(reserveA.account.address, 3);
+    const consent = await reserveApproval(a, 1n, await expiryIn(100));
+    await warp(90 * 24 * 3600);
+    await viem.assertions.revertWithCustomErrorWithArgs(plimsoll.write.addReserve(consent), plimsoll, "Expired", [consent[1]]);
+    assert.deepEqual(await plimsoll.read.reserves(), []);
+  });
+
+  it("binds the signer: a dispute signed for one account is refused on another that shares the key", async () => {
+    const { viem, plimsoll, key, publish, customer, other } = await setup();
+    await publish(1n, 0n, 0n);
+    const a = await key(customer.account.address, 7);
+    await key(other.account.address, 7);
+    const leaf = keccak256(toHex("leaf"));
+    const sig = (await a.sign(CHAIN, await plimsoll.read.disputeText([customer.account.address, 1n, leaf, 5n]))).signatureHex;
+    await viem.assertions.revertWithCustomError(plimsoll.write.fileDispute([1n, leaf, 5n, sig], { account: other.account }), plimsoll, "BadSignature");
+    await plimsoll.write.fileDispute([1n, leaf, 5n, sig], { account: customer.account });
+    assert.equal(await plimsoll.read.disputeCount([1n]), 1n);
+  });
+
+  it("keeps the auditor, the publisher and the admin apart", async () => {
+    const { viem, plimsoll, key, auditorW, publisherW, admin } = await setup();
+    await key(admin.account.address, 2);
+    await viem.assertions.revertWithCustomError(viem.deployContract("Plimsoll", [EXCHANGE, auditorW.account.address, auditorW.account.address, FUSD]), plimsoll, "RolesNotSeparate");
+    await viem.assertions.revertWithCustomError(viem.deployContract("Plimsoll", [EXCHANGE, admin.account.address, publisherW.account.address, FUSD]), plimsoll, "RolesNotSeparate");
+  });
+
+  it("refuses an fUSD address that has no code", async () => {
+    const { viem, plimsoll, auditorW, publisherW, other } = await setup();
+    await viem.assertions.revertWithCustomError(viem.deployContract("Plimsoll", [EXCHANGE, auditorW.account.address, publisherW.account.address, other.account.address]), plimsoll, "FusdNotContract");
+  });
+
+  it("stops accepting the old auditor key after a rotation, and the pin stays on the original key", async () => {
+    const { viem, plimsoll, key, auditor, epochApproval, asPublisher } = await setup();
+    const old = await epochApproval(1n, 0n, 0n, 1n, auditor);
+    const rotated = await key(auditor.signer, 10);
+    await viem.assertions.revertWithCustomError(plimsoll.write.publishEpoch(old, asPublisher), plimsoll, "BadSignature");
+    const fresh = await epochApproval(1n, 0n, 0n, 2n, rotated);
+    await viem.assertions.revertWithCustomError(plimsoll.write.publishEpoch(fresh, asPublisher), plimsoll, "WrongAuditorKey");
+    assert.equal(await plimsoll.read.auditorKeyHash(), auditor.keyHash);
+    assert.equal(await plimsoll.read.epochCount(), 0n);
+  });
+
+  it("keeps a published epoch as the snapshot of its moment when reserves move afterwards", async () => {
+    const { plimsoll, twoReserves, setQor, publish } = await setup();
+    const { a, b } = await twoReserves();
+    await setQor(b.signer, 0n);
+    await setQor(a.signer, 500n);
+    await publish(1n, 100n, 0n);
+    await setQor(a.signer, 0n);
+    const e = await plimsoll.read.epochs([1n]);
+    assert.deepEqual([e[3], e[9]], [500n, true]);
   });
 });

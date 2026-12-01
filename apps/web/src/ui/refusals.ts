@@ -51,6 +51,14 @@ export function contractRefusal(name: string, args: readonly unknown[], action: 
       return "QoreChain's post-quantum check is unavailable right now, so nothing was changed.";
     case "ReservedPrefix":
       return "That text can't be signed: it starts with a QoreChain signing prefix.";
+    case "Expired":
+      return action === "reserve"
+        ? "This approval has expired. Ask the reserve account to sign again."
+        : "This approval has expired. The auditor must sign the epoch again.";
+    case "RolesNotSeparate":
+      return "The auditor must be a different account from the publisher bot and from the deployer.";
+    case "FusdNotContract":
+      return "The fUSD address is not a token contract.";
     case "BadExchangeId":
       return "The exchange id must be 1 to 32 characters, without a \"|\".";
     case "ZeroAddress":

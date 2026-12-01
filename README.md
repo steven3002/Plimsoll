@@ -24,11 +24,11 @@
 ### Post-quantum design
 
 - Reserve registrations, epochs and disputes are texts signed with ML-DSA-87 in QoreX (`signArbitrary` signs `qorechain-msg-v1|qorechain-diana|<text>`):
-  - `plimsoll-v1|reserve|9800|<contract>|<reserve>|<exchangeId>|<nonce>`
-  - `plimsoll-v1|epoch|9800|<contract>|<epoch>|<root>|<liabilitiesHash>|<nonce>`, where `liabilitiesHash = keccak256(abi.encode(liabQor, liabFusd))`
-  - `plimsoll-v1|dispute|9800|<contract>|<epoch>|<leafHash>|<nonce>`
-- The contract checks each one with QoreChain's `pqcVerify` precompile against the signer's key read with `pqcKeyStatus`. Keys without proof of possession are refused, and an inactive precompile fails closed. Nonces are per signer, so a signature can't be replayed.
-- The contract also exposes each text as a view function. The web app builds the same text with Bowline and refuses to sign if the two differ.
+  - `plimsoll-v1|reserve|9800|<contract>|<reserve>|<exchangeId>|<expiresAt>|<nonce>`
+  - `plimsoll-v1|epoch|9800|<contract>|<auditor>|<epoch>|<root>|<liabilitiesHash>|<expiresAt>|<nonce>`, where `liabilitiesHash = keccak256(abi.encode(liabQor, liabFusd))`
+  - `plimsoll-v1|dispute|9800|<contract>|<account>|<epoch>|<leafHash>|<nonce>`
+- The contract checks each one with QoreChain's `pqcVerify` precompile against the signer's key read with `pqcKeyStatus`. Keys without proof of possession are refused, and an inactive precompile fails closed. Every text names the chain, the contract and the signer, and carries a per-signer nonce, so a signature can't be replayed elsewhere. Reserve and epoch approvals also carry an expiry (the auditor console signs for one hour): the contract refuses a stale approval, so the exchange can't hold a signed epoch back and publish it later, when liabilities or reserves have moved.
+- The contract also exposes each text as a view function, and refuses to deploy with the auditor, the publisher bot and the deployer not three different accounts. The web app builds the same text with Bowline and refuses to sign if the two differ.
 - The publisher bot has its own scoped EVM window that reaches only the Plimsoll contract, with value for fees only. Its key can't produce the auditor's signature, so a stolen bot key can't publish a fake epoch.
 - Where every precompile call sits, what it protects and which tests cover it: [`docs/AUDIT.md`](docs/AUDIT.md).
 
@@ -103,26 +103,27 @@ pnpm --filter contracts export:abi        # writes apps/web/src/chain/generated/
 
 | What | 0x address | qor1 address |
 |---|---|---|
-| Plimsoll | `0x36e23f5489b8990344055F4e6C5BcB8DBC66Ac00` | `qor1xm3r74yfhzvsx3q9ta8xck7t3k7xdtqqt4mjds` |
+| Plimsoll | `0x197A2f36007Ab289147423B9eB5E610F87EfbFb3` | `qor1r9az7dsq02egj9r5ywu7khnpp7r7l0anr0p53c` |
 | Exchange admin (deployer) | `0x73F8CC8Cf044B990AACCDDe2d43cB5331DC2f22d` | `qor1w0uver8sgjuep2kvmh3dg094xvwu9u3dc8lhva` |
 | Auditor (pinned key) | `0xd22b2CCcbed549Ac949825FF9E23b4F988563AD6` | `qor16g4jen9764y6e9ycyhleuga5lxy9vwkk05v5ja` |
 | Publisher bot | `0xa3C0746630Bd2F3DdB5c09B8Ed0f9104e8151438` | `qor150q8ge3sh5hnmk6upxuw6ru3qn5p29pcc9d32s` |
 | fUSD (FestUSD, 6 decimals) | `0x97143B771D34ddb9130b807b135Ae675A5a963CA` | |
 
-Deployed in transaction `0x0f023e0616ae2c81f159a91acce3f2e39698909a8f28bb86ece6cc02b9c321fd` (block 11,064,960). The deployment record is in `apps/contracts/ignition/deployments/chain-9800/`. The ABI and address the web app uses are in [`apps/web/src/chain/generated/contracts.ts`](apps/web/src/chain/generated/contracts.ts), written by `apps/contracts/scripts/exportAbi.ts`.
+Deployed in transaction `0xc5d03fcda1d517551fc94682cb262b68b6b695558d1712b1c6a53dd804d0c22d` (block 11,087,730). The deployment record is in `apps/contracts/ignition/deployments/chain-9800/`. The ABI and address the web app uses are in [`apps/web/src/chain/generated/contracts.ts`](apps/web/src/chain/generated/contracts.ts), written by `apps/contracts/scripts/exportAbi.ts`. This is the second deployment: the first (`0x36e23f5489b8990344055F4e6C5BcB8DBC66Ac00`) is retired, because a security review added approval expiry, signer binding, role separation and an fUSD check to the contract.
 
 **Demo run on testnet (1 Dec 2026).** Scripted accounts played the reserves, the auditor and a customer, each signing with its own registered ML-DSA-87 key; the customers' balances are demo data.
 
 | Step | Result | Transaction |
 |---|---|---|
-| Two reserves registered on their own signatures | `ReserveAdded` | `0xd126ba1a…cdba22`, `0xb3394af1…9f1c` |
-| Epoch 1, published by the bot inside its scoped window (Plimsoll only) | SOLVENT: QOR 328.61%, fUSD 133.33%, 100% quantum-protected | `0xb25f7d54…35ccc2` |
+| Two reserves registered on their own signatures | `ReserveAdded` | `0xc6c73321…26cd17`, `0xeac63c64…bd19` |
+| Epoch 1, published by the bot inside its scoped window (Plimsoll only) | SOLVENT: QOR 341.09%, fUSD 133.33%, 100% quantum-protected | `0x616ae729…39bdb8` |
 | The bot's window, asked to send to another contract | refused by the chain | — |
 | A fake epoch signed with the bot's own key | refused (`BadSignature`) | — |
-| Epoch 2; a customer's proof file checked against the root; a signed dispute | included; dispute recorded; a second dispute refused (`AlreadyDisputed`) | `0x7a140251…6d3b2`, `0xa2108683…0f22` |
-| Funds moved out of a reserve; epoch 3 | SHORTFALL in QOR (91.51%); fUSD still covered | `0x9ee9f252…af0d` |
+| An auditor approval that expired 10 seconds earlier | refused (`Expired`) | — |
+| Epoch 2; a customer's proof file checked against the root; a signed dispute | included; dispute recorded; a second dispute refused (`AlreadyDisputed`) | `0xe175413a…739e1`, `0x5937e690…bcd5` |
+| Funds moved out of a reserve; epoch 3 | SHORTFALL in QOR (91.51%); fUSD still covered | `0x94b3dc55…2bd` |
 
-Measured gas: `publishEpoch` with 2 reserves 538,492 (`eth_estimateGas`), plus about 14,600 per extra reserve. 20 reserves come to roughly 800,000.
+Measured gas: `publishEpoch` with 2 reserves 552,875 (`eth_estimateGas`), plus about 14,600 per extra reserve. 20 reserves come to roughly 800,000.
 
 ## Tests
 

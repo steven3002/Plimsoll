@@ -6,7 +6,8 @@
   "description": "The Plimsoll publisher bot: keeps its own scoped EVM window and submits auditor-signed epochs.",
   "scripts": {
     "start": "tsx --env-file-if-exists=.env src/cli.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
     "@cosmjs/stargate": "0.39.0",
@@ -16,6 +17,7 @@
   "devDependencies": {
     "@types/node": "22.20.7",
     "tsx": "4.23.15",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "vitest": "3.2.7"
   }
 }

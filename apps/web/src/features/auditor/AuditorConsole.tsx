@@ -8,7 +8,9 @@ import { AddressFull } from "../../ui/AddressFull.js";
 import { Notice } from "../../ui/Notice.js";
 import { refusal } from "../../ui/refusals.js";
 import { formatFusd, formatQor } from "../dashboard/epochStats.js";
-import { newNonce } from "../reserves/reserveText.js";
+import { expiresIn, newNonce } from "../reserves/reserveText.js";
+
+const APPROVAL_TTL_SECONDS = 60 * 60;
 import { epochText } from "./epochText.js";
 
 interface RootFile {
@@ -73,14 +75,15 @@ export function AuditorConsole({ contract }: { contract: `0x${string}` }) {
       if (!auditor || address.toLowerCase() !== auditor.toLowerCase()) throw new Error("Connect the registered auditor's account to sign epochs.");
       if (!detectQorex().canSignText) throw new Error("Signing needs QoreX with text signing, on QoreChain testnet.");
       const nonce = newNonce();
-      const args = [BigInt(root.epoch), root.root, BigInt(root.liabQor), BigInt(root.liabFusd), nonce] as const;
-      const text = epochText(contract, ...args);
+      const expiresAt = expiresIn(APPROVAL_TTL_SECONDS);
+      const args = [BigInt(root.epoch), root.root, BigInt(root.liabQor), BigInt(root.liabFusd), expiresAt, nonce] as const;
+      const text = epochText(contract, address, ...args);
       const onChain = await client.readContract({ address: contract, abi: plimsollAbi, functionName: "epochText", args });
       if (onChain !== text) throw new Error("The text to sign doesn't match the contract's; nothing was signed.");
       const signed = await signText({ chainId: "qorechain-diana", signer: address, text });
-      const approval = { kind: "plimsoll-approval", version: 1, contract: root.contract, epoch: root.epoch, root: root.root, liabQor: root.liabQor, liabFusd: root.liabFusd, nonce: nonce.toString(), signature: signed.pqSignatureHex };
+      const approval = { kind: "plimsoll-approval", version: 1, contract: root.contract, epoch: root.epoch, root: root.root, liabQor: root.liabQor, liabFusd: root.liabFusd, expiresAt: expiresAt.toString(), nonce: nonce.toString(), signature: signed.pqSignatureHex };
       save(`approval-epoch-${root.epoch}.json`, approval);
-      setMessage({ tone: "ok", text: `Signed epoch ${root.epoch}. Hand approval-epoch-${root.epoch}.json to the publisher bot.` });
+      setMessage({ tone: "ok", text: `Signed epoch ${root.epoch}. Hand approval-epoch-${root.epoch}.json to the publisher bot within the hour: it expires after that.` });
     } catch (err) {
       setMessage({ tone: "error", text: refusal(err, "epoch") });
     }

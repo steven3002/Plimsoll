@@ -1,6 +1,6 @@
 // Written by apps/contracts/scripts/exportAbi.ts; do not edit by hand.
-export const plimsollAddress = "0x36e23f5489b8990344055F4e6C5BcB8DBC66Ac00" as `0x${string}` | null;
-export const plimsollDeployBlock = 11064960n as bigint | null;
+export const plimsollAddress = "0x197A2f36007Ab289147423B9eB5E610F87EfbFb3" as `0x${string}` | null;
+export const plimsollDeployBlock = 11087730n as bigint | null;
 export const plimsollAbi = [
   {
     "inputs": [
@@ -72,6 +72,22 @@ export const plimsollAbi = [
     "type": "error"
   },
   {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "expiresAt",
+        "type": "uint256"
+      }
+    ],
+    "name": "Expired",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "FusdNotContract",
+    "type": "error"
+  },
+  {
     "inputs": [],
     "name": "KeyNotRegistered",
     "type": "error"
@@ -132,6 +148,11 @@ export const plimsollAbi = [
   {
     "inputs": [],
     "name": "ReservedPrefix",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "RolesNotSeparate",
     "type": "error"
   },
   {
@@ -345,6 +366,11 @@ export const plimsollAbi = [
       },
       {
         "internalType": "uint256",
+        "name": "expiresAt",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
         "name": "nonce",
         "type": "uint256"
       },
@@ -419,6 +445,11 @@ export const plimsollAbi = [
   },
   {
     "inputs": [
+      {
+        "internalType": "address",
+        "name": "account",
+        "type": "address"
+      },
       {
         "internalType": "uint256",
         "name": "epoch",
@@ -503,6 +534,11 @@ export const plimsollAbi = [
       {
         "internalType": "uint256",
         "name": "liabFusd",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "expiresAt",
         "type": "uint256"
       },
       {
@@ -712,6 +748,11 @@ export const plimsollAbi = [
       },
       {
         "internalType": "uint256",
+        "name": "expiresAt",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
         "name": "nonce",
         "type": "uint256"
       },
@@ -745,6 +786,11 @@ export const plimsollAbi = [
         "internalType": "address",
         "name": "reserve",
         "type": "address"
+      },
+      {
+        "internalType": "uint256",
+        "name": "expiresAt",
+        "type": "uint256"
       },
       {
         "internalType": "uint256",

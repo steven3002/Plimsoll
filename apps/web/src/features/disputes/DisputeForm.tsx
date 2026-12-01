@@ -30,8 +30,8 @@ export function DisputeForm({ contract, epoch, leafHash }: { contract: `0x${stri
       if (already.data) throw new Error(`You've already disputed epoch ${epoch}.`);
       if (!detectQorex().canSignText) throw new Error("Signing needs QoreX with text signing, on QoreChain testnet.");
       const nonce = newNonce();
-      const text = disputeText(contract, epoch, leafHash, nonce);
-      const onChain = await client.readContract({ address: contract, abi: plimsollAbi, functionName: "disputeText", args: [epoch, leafHash, nonce] });
+      const text = disputeText(contract, address, epoch, leafHash, nonce);
+      const onChain = await client.readContract({ address: contract, abi: plimsollAbi, functionName: "disputeText", args: [address, epoch, leafHash, nonce] });
       if (onChain !== text) throw new Error("The text to sign doesn't match the contract's; nothing was signed.");
       const signed = await signText({ chainId: "qorechain-diana", signer: address, text });
       const hash = await write.writeContractAsync({ address: contract, abi: plimsollAbi, functionName: "fileDispute", args: [epoch, leafHash, nonce, signed.pqSignatureHex] });
