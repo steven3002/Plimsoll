@@ -9,6 +9,8 @@ export interface Node {
   sumFusd: bigint;
 }
 
+const MAX_UINT256 = 2n ** 256n - 1n;
+
 export const ZERO_NODE: Node = { hash: `0x${"00".repeat(32)}`, sumQor: 0n, sumFusd: 0n };
 
 const NODE_TYPES = [
@@ -51,5 +53,6 @@ export function buildTree(epoch: bigint, entries: readonly Entry[]): Tree {
     levels.push(level);
   }
   const [top] = level;
+  if (top.sumQor > MAX_UINT256 || top.sumFusd > MAX_UINT256) throw new Error("The balances add up to more than the contract can hold.");
   return { epoch, levels, root: top.hash, liabQor: top.sumQor, liabFusd: top.sumFusd };
 }

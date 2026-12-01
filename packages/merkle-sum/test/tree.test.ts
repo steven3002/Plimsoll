@@ -58,11 +58,16 @@ describe("Merkle-sum proofs refuse changes", () => {
     expect(() => parseProofFile({ ...proof, balanceQor: "1.5" })).toThrow(/whole, non-negative/);
     expect(() => parseProofFile({ ...proof, salt: "0x12" })).toThrow(/salt/);
     expect(() => parseProofFile({ ...proof, path: [{ ...proof.path[0], side: "up" }] })).toThrow(/path/);
+    expect(() => parseProofFile({ ...proof, balanceQor: "9".repeat(5000) })).toThrow(/whole, non-negative/);
+    expect(() => parseProofFile({ ...proof, balanceFusd: (2n ** 256n).toString() })).toThrow(/larger than any amount/);
+    expect(() => parseProofFile({ ...proof, accountId: "x".repeat(257) })).toThrow(/account id/);
   });
 
   it("refuses an empty epoch, a repeated account and a negative balance", () => {
     expect(() => buildTree(1n, [])).toThrow(/at least one/);
     expect(() => buildTree(1n, [entries[0], entries[0]])).toThrow(/twice/);
     expect(() => buildTree(1n, [{ ...entries[0], balanceQor: -1n }])).toThrow(/negative/);
+    const huge = 2n ** 255n + 1n;
+    expect(() => buildTree(1n, [{ ...entries[0], balanceQor: huge }, { ...entries[1], balanceQor: huge }])).toThrow(/more than the contract can hold/);
   });
 });

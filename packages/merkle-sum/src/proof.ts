@@ -48,12 +48,15 @@ export function proofFor(tree: Tree, index: number, contract: string, salt: Hex,
   };
 }
 
-const UINT = /^(0|[1-9][0-9]*)$/;
+const UINT = /^(0|[1-9][0-9]{0,77})$/;
+const MAX_UINT256 = 2n ** 256n - 1n;
 const HASH = /^0x[0-9a-fA-F]{64}$/;
 
 function uint(value: unknown, field: string): bigint {
   if (typeof value !== "string" || !UINT.test(value)) throw new Error(`The proof file's ${field} is not a whole, non-negative number.`);
-  return BigInt(value);
+  const n = BigInt(value);
+  if (n > MAX_UINT256) throw new Error(`The proof file's ${field} is larger than any amount the contract can hold.`);
+  return n;
 }
 
 /** Checks a parsed JSON value is a well-formed proof file. */
@@ -61,7 +64,7 @@ export function parseProofFile(value: unknown): ProofFile {
   const p = value as Partial<ProofFile> | null;
   if (!p || p.kind !== "plimsoll-proof" || p.version !== 1) throw new Error("This is not a Plimsoll proof file (version 1).");
   if (typeof p.contract !== "string" || !/^0x[0-9a-fA-F]{40}$/.test(p.contract)) throw new Error("The proof file's contract address is malformed.");
-  if (typeof p.accountId !== "string" || p.accountId.length === 0) throw new Error("The proof file has no account id.");
+  if (typeof p.accountId !== "string" || p.accountId.length === 0 || p.accountId.length > 256) throw new Error("The proof file has no valid account id.");
   uint(p.epoch, "epoch");
   uint(p.balanceQor, "QOR balance");
   uint(p.balanceFusd, "fUSD balance");
