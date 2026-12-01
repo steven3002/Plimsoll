@@ -9,6 +9,7 @@ import { Notice } from "../../ui/Notice.js";
 import { COULD_NOT_CHECK } from "../../ui/refusals.js";
 import { epochNote, formatFusd, formatQor } from "../dashboard/epochStats.js";
 import { DisputeForm } from "../disputes/DisputeForm.js";
+import { InclusionLadder, type OnChain } from "./InclusionLadder.js";
 
 export interface CheckResult {
   included: boolean;
@@ -33,6 +34,7 @@ export function CheckPage({ contract }: { contract: `0x${string}` }) {
   const [result, setResult] = useState<CheckResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [latest, setLatest] = useState<bigint | null>(null);
+  const [published, setPublished] = useState<OnChain | null>(null);
 
   async function open(file: File | undefined) {
     setProof(null);
@@ -58,6 +60,7 @@ export function CheckPage({ contract }: { contract: `0x${string}` }) {
         onChain = { root: e[0], liabQor: e[1], liabFusd: e[2] };
       }
       setProof(p);
+      setPublished(onChain);
       setLatest(count);
       setResult(checkProof(p, onChain));
     } catch {
@@ -74,6 +77,7 @@ export function CheckPage({ contract }: { contract: `0x${string}` }) {
       {proof && result && (
         <>
           <Notice tone={result.included ? "ok" : "warn"}>{result.message}</Notice>
+          <InclusionLadder proof={proof} onChain={published} />
           <p>Account <b>{proof.accountId}</b>, epoch {proof.epoch}. Your entry's hash: <code className="wrap">{result.leaf}</code></p>
           {latest !== null && epochNote(BigInt(proof.epoch), latest) && <Notice tone="warn">{epochNote(BigInt(proof.epoch), latest)}</Notice>}
           {BigInt(proof.epoch) >= 1n && <DisputeForm contract={contract} epoch={BigInt(proof.epoch)} leafHash={result.leaf} />}
