@@ -29,9 +29,13 @@ describe("the Merkle-sum vectors in the web build", () => {
     });
   }
 
-  it("says what is included in plain words", () => {
-    const tree = buildTree(7n, [{ accountId: "a", balanceQor: 0n, balanceFusd: 120_000_000n, salt: `0x${"11".repeat(32)}` }]);
-    const proof = proofFor(tree, 0, CONTRACT, `0x${"11".repeat(32)}`, "a");
-    expect(checkProof(proof, { root: tree.root, liabQor: 0n, liabFusd: 120_000_000n }).message).toBe("Your 0 QOR and 120 fUSD are included in epoch 7.");
+  it("says what is included in plain words, leaving out an asset the customer holds none of", () => {
+    const one = (qor: bigint, fusd: bigint) => {
+      const tree = buildTree(7n, [{ accountId: "a", balanceQor: qor, balanceFusd: fusd, salt: `0x${"11".repeat(32)}` }]);
+      return checkProof(proofFor(tree, 0, CONTRACT, `0x${"11".repeat(32)}`, "a"), { root: tree.root, liabQor: qor, liabFusd: fusd }).message;
+    };
+    expect(one(0n, 120_000_000n)).toBe("Your 120 fUSD is included in epoch 7.");
+    expect(one(120_000n, 120_000_000n)).toBe("Your 0.12 QOR and 120 fUSD are included in epoch 7.");
+    expect(one(0n, 0n)).toBe("Your entry is included in epoch 7.");
   });
 });

@@ -102,25 +102,6 @@
   }
 }
 
-/* Readable defaults for pages not yet rebuilt on the new components. */
-@layer components {
-  .legacy h1 { @apply h-page mb-4; }
-  .legacy h2 { @apply mb-2 mt-8 text-xl font-bold; }
-  .legacy p { @apply my-2; }
-  .legacy table { @apply my-3 w-full border-collapse text-left text-[15px]; }
-  .legacy th, .legacy td { @apply border-b border-line px-2 py-2 align-top; }
-  .legacy button:not([class]) { @apply my-2 mr-2 inline-flex min-h-[44px] items-center rounded-full bg-ink px-5 font-semibold text-white disabled:opacity-50; }
-  .legacy textarea { @apply w-full rounded-[14px] border-1.5 border-ink p-3 font-mono text-xs; }
-  .legacy .muted { @apply text-[15px] text-muted; }
-  .legacy .card { @apply mt-4 p-4; }
-  .legacy .address { @apply inline-flex flex-col; }
-  .legacy .address small { @apply text-muted; }
-  .legacy .wrap { @apply break-all; }
-  .legacy dt { @apply mt-2 font-semibold; }
-  .legacy .plain li { @apply my-1; }
-  .legacy .file input { @apply my-2 block; }
-}
-
 /* Key visuals: hatches carry meaning with the colour (overload, example figures), and motion only shows a change. */
 @layer components {
   .hatch-bad {
