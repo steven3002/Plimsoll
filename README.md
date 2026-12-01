@@ -17,6 +17,7 @@
 - **Publish epochs.** The exchange builds a salted Merkle-sum tree of customer balances. The auditor signs the root and the totals, and a publisher bot submits them. The contract reads every reserve's QOR and fUSD balance on chain and records the ratio per asset: **SOLVENT** only when every asset is covered, otherwise **SHORTFALL**.
 - **Let every customer check.** Each customer gets a proof file and checks in the browser that their balance is included, without learning who any other customer is. A proof file does show the balance of the customer next to theirs in the tree and the totals of the branches above (never a name); the prover shuffles the order every epoch, so the neighbour changes.
 - **Dispute.** A customer whose entry is missing or wrong files a signed dispute on chain; the dashboard counts disputes per epoch.
+- **Say when a proof is out of date.** The dashboard shows the age of the latest epoch and warns after 24 hours, and a "Right now" check reads the reserve accounts' balances and the auditor's key and compares them with the latest epoch, so reserves that moved after publishing, or a changed auditor key, show straight away. If QoreChain can't be read, every page says it couldn't check instead of showing a state.
 - **Show the quantum-protected share.** The dashboard shows how much of the reserves sits in accounts with a registered, possession-proven post-quantum key, a figure only QoreChain's `pqcKeyStatus` precompile can give.
 
 ## How it works
@@ -78,9 +79,9 @@ Build an epoch with the prover (the demo file holds 10 synthetic customers):
 pnpm --filter prover start build --csv apps/prover/demo-balances.csv --epoch 1 --contract <Plimsoll address>
 ```
 
-It writes `epoch-1/root.json` for the auditor and `epoch-1/proofs/<accountId>.json` for each customer. Proof files hold each customer's salt and are written readable by their owner only, so send each one only to its customer. Account ids are unique without regard to capitals, because each names a file. The auditor opens `root.json` in the Auditor console, signs in QoreX and saves `approval-epoch-1.json`.
+It writes `epoch-1/root.json` for the auditor and `epoch-1/proofs/<accountId>.json` for each customer. Proof files hold each customer's salt and are written readable by their owner only, so send each one only to its customer. Account ids are unique without regard to capitals, because each names a file. The auditor opens `root.json` in the Auditor console, signs in QoreX and saves `approval-epoch-1.json`; hand it to the bot within the hour, because the approval expires.
 
-Publish with the bot (its mnemonic goes in `apps/publisher/.env`, see `.env.example`; the account needs a little QOR):
+Publish with the bot (its mnemonic and the Plimsoll address it serves go in `apps/publisher/.env`, see `.env.example`; the account needs a little QOR). The bot refuses an approval that names any other contract or has expired:
 
 ```bash
 pnpm --filter publisher start register                       # once: the bot's ML-DSA-87 key
@@ -127,13 +128,15 @@ Measured gas: `publishEpoch` with 2 reserves 552,875 (`eth_estimateGas`), plus a
 
 ## Tests
 
-- `apps/contracts`: 23 Hardhat tests, with Bowline's precompile test doubles and real ML-DSA-87 signatures.
+- `apps/contracts`: 30 Hardhat tests, with Bowline's precompile test doubles and real ML-DSA-87 signatures.
   - Covers forged and replayed approvals, the wrong auditor and a rotated auditor key, skipped epochs and publisher-only publishing.
   - Covers a shortfall per asset, ratios with zero liabilities, the quantum-protected share with mixed keys, dispute rules and the 20-reserve cap.
+  - Covers approval expiry (accepted up to its last second, refused after), the signer in every text, the three roles being different accounts, the fUSD address being a contract, and the old auditor key being refused after a rotation.
   - Checks the shared text vectors, and that every check fails closed when a precompile is inactive.
-- `packages/merkle-sum`: 11 tests on fixed vectors for 1, 2, 3 and 5 customers, plus tampered and malformed proofs.
-- `apps/prover`: 7 tests; negative, fractional and malformed balances are refused.
-- `apps/web`: 29 Vitest tests: the signed texts against the vectors shared with the contract tests, the Merkle-sum vectors in the web build, the epoch figures and every refusal message.
+- `packages/merkle-sum`: 11 tests on fixed vectors for 1, 2, 3 and 5 customers, plus tampered, malformed and oversized proofs.
+- `apps/prover`: 10 tests; negative, fractional, malformed and oversized balances and capital-letter duplicates are refused, customers are shuffled, and files are private.
+- `apps/publisher`: 8 tests: the bot refuses a contract other than its own and an expired approval, and keeps its window scoped to Plimsoll.
+- `apps/web`: 41 Vitest tests: the signed texts against the vectors shared with the contract tests, the Merkle-sum vectors in the web build, the epoch figures, the age and live checks, every refusal message, and the fail-closed rules.
 
 ## Audit
 
@@ -145,7 +148,10 @@ The contract goes through QCAI's two-stage audit with the same EVM/Solidity sett
 - **The exchange still controls the liabilities list.** Customers checking their entries and public disputes are the check on that, too.
 - **Reserves are read on QoreChain only:** QOR balances and the fUSD ERC-20 balance (bank-coin fUSD doesn't count).
 - **At most 20 reserve accounts**, to bound the gas of `publishEpoch`.
-- **A rotated auditor key stops publishing** until the contract is redeployed; re-pinning isn't built.
+- **A rotated auditor key stops publishing** until the contract is redeployed; re-pinning isn't built. The dashboard warns when the auditor's key no longer matches the pin.
+- **Reserves are measured at the moment of publishing,** so an exchange could lend itself funds for that moment. An approval is valid for one hour, which limits when it can choose, and the "Right now" check shows any later difference.
+- **A dispute count is a signal, not proof:** anyone with a registered post-quantum key can file one, because the contract has no list of customers.
+- **A proof file shows the balance of the customer next to yours in the tree** (never a name). The prover shuffles the order each epoch.
 - **Testnet only.** QoreChain's PQC precompiles are active on testnet.
 
 ## Credits
