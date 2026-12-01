@@ -15,7 +15,7 @@
 - **Register reserves.** Each reserve account proves it belongs to the exchange by signing with its own ML-DSA-87 key; the exchange admin submits the signature. Nobody can claim someone else's wallet. At most 20 reserves.
 - **Pin the auditor.** The auditor's post-quantum key is pinned when the contract is deployed. Only epochs that key signs can be published.
 - **Publish epochs.** The exchange builds a salted Merkle-sum tree of customer balances. The auditor signs the root and the totals, and a publisher bot submits them. The contract reads every reserve's QOR and fUSD balance on chain and records the ratio per asset: **SOLVENT** only when every asset is covered, otherwise **SHORTFALL**.
-- **Let every customer check.** Each customer gets a proof file and checks in the browser that their balance is included, without seeing anyone else's.
+- **Let every customer check.** Each customer gets a proof file and checks in the browser that their balance is included, without learning who any other customer is. A proof file does show the balance of the customer next to theirs in the tree and the totals of the branches above (never a name); the prover shuffles the order every epoch, so the neighbour changes.
 - **Dispute.** A customer whose entry is missing or wrong files a signed dispute on chain; the dashboard counts disputes per epoch.
 - **Show the quantum-protected share.** The dashboard shows how much of the reserves sits in accounts with a registered, possession-proven post-quantum key, a figure only QoreChain's `pqcKeyStatus` precompile can give.
 
@@ -78,7 +78,7 @@ Build an epoch with the prover (the demo file holds 10 synthetic customers):
 pnpm --filter prover start build --csv apps/prover/demo-balances.csv --epoch 1 --contract <Plimsoll address>
 ```
 
-It writes `epoch-1/root.json` for the auditor and `epoch-1/proofs/<accountId>.json` for each customer. Proof files hold each customer's salt, so send each one only to its customer. The auditor opens `root.json` in the Auditor console, signs in QoreX and saves `approval-epoch-1.json`.
+It writes `epoch-1/root.json` for the auditor and `epoch-1/proofs/<accountId>.json` for each customer. Proof files hold each customer's salt and are written readable by their owner only, so send each one only to its customer. Account ids are unique without regard to capitals, because each names a file. The auditor opens `root.json` in the Auditor console, signs in QoreX and saves `approval-epoch-1.json`.
 
 Publish with the bot (its mnemonic goes in `apps/publisher/.env`, see `.env.example`; the account needs a little QOR):
 
