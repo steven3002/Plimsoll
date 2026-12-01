@@ -1,0 +1,36 @@
+{
+  "kind": "plimsoll-proof",
+  "version": 1,
+  "contract": "0x197a2f36007ab289147423b9eb5e610f87efbfb3",
+  "epoch": "3",
+  "accountId": "demo-alice",
+  "balanceQor": "120000",
+  "balanceFusd": "120000000",
+  "salt": "0x196c48b494c67ef53f5c150fb1016630dcf6e68692c139c15559ef2b11dae6b1",
+  "path": [
+    {
+      "hash": "0x120fad1d2dbe9d22956d8d9a73546baea11de803f9f8296d3c82dae771267094",
+      "sumQor": "50000",
+      "sumFusd": "200000000",
+      "side": "right"
+    },
+    {
+      "hash": "0x2a65a3873d090d12d1df34bb6b9b1b677c8a2c672a79428c2b7fb61d55f249a7",
+      "sumQor": "250000",
+      "sumFusd": "50000000",
+      "side": "right"
+    },
+    {
+      "hash": "0x7f4f82282fd606301b57abbd9d0087b9e2e8fe865d25c7f3f300560793ef911e",
+      "sumQor": "120000",
+      "sumFusd": "330000000",
+      "side": "right"
+    },
+    {
+      "hash": "0xa9ff1bf101fac5df1654437fc00b69aaa00c846a55039ff34222e940defe75da",
+      "sumQor": "61000",
+      "sumFusd": "50000000",
+      "side": "right"
+    }
+  ]
+}

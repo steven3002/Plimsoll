@@ -161,7 +161,7 @@ The contract goes through QCAI's two-stage audit with the same EVM/Solidity sett
 - **Styling**: [Tailwind CSS](https://tailwindcss.com) 3.4.19 with PostCSS and Autoprefixer (all MIT). Version 3 because version 4 needs Safari 16.4, and the QoreX app supports iOS from 15.1.
 - Visual style inspired by designs on Dribbble.
 
-Every text and control colour pair meets WCAG 2.2 AA contrast. Status always comes with an icon and words, never colour alone.
+Every text and control colour pair meets WCAG 2.2 AA contrast. Status always comes with an icon and words, never colour alone. The load-line bars, the inclusion ladder and the epoch strip are hand-drawn HTML and SVG, each with a sentence or table version.
 
 ## Credits
 
