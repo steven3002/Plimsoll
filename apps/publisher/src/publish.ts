@@ -24,6 +24,7 @@ export interface Approval {
   root: Hex;
   liabQor: string;
   liabFusd: string;
+  expiresAt: string;
   nonce: string;
   signature: Hex;
 }
@@ -31,11 +32,12 @@ export interface Approval {
 export const PLIMSOLL_ABI = parseAbi([
   "function epochCount() view returns (uint256)",
   "function publisher() view returns (address)",
-  "function publishEpoch(uint256 epoch, bytes32 root, uint256 liabQor, uint256 liabFusd, uint256 nonce, bytes sig)",
+  "function publishEpoch(uint256 epoch, bytes32 root, uint256 liabQor, uint256 liabFusd, uint256 expiresAt, uint256 nonce, bytes sig)",
   "event EpochPublished(uint256 indexed epoch, bytes32 root, bool solvent, uint256 ratioQorBps, uint256 ratioFusdBps)",
   "error NotPublisher()",
   "error WrongEpoch(uint256 expected, uint256 given)",
   "error NonceUsed(address signer, uint256 nonce)",
+  "error Expired(uint256 expiresAt)",
   "error WrongAuditorKey()",
   "error BadSignature()",
   "error BadSignatureLength(uint256 length)",
@@ -50,7 +52,7 @@ export function parseApproval(value: unknown): Approval {
   const a = value as Partial<Approval> | null;
   if (!a || a.kind !== "plimsoll-approval" || a.version !== 1) throw new Error("This is not a Plimsoll approval file (version 1).");
   if (typeof a.contract !== "string" || !isAddress(a.contract)) throw new Error("The approval's contract address is malformed.");
-  for (const f of ["epoch", "liabQor", "liabFusd", "nonce"] as const) {
+  for (const f of ["epoch", "liabQor", "liabFusd", "expiresAt", "nonce"] as const) {
     if (typeof a[f] !== "string" || !WHOLE.test(a[f] as string)) throw new Error(`The approval's ${f} is not a whole number.`);
   }
   if (typeof a.root !== "string" || !/^0x[0-9a-fA-F]{64}$/.test(a.root)) throw new Error("The approval's root is malformed.");
@@ -69,6 +71,7 @@ export function refusal(err: unknown): string {
     case "BadSignature":
     case "BadSignatureLength": return "This epoch isn't signed by the registered auditor.";
     case "NotPublisher": return "Only the publisher bot named at deployment can publish epochs.";
+    case "Expired": return "This approval has expired; ask the auditor to sign the epoch again.";
     case "NonceUsed": return "This approval's nonce was already used; ask the auditor to sign again.";
     case "KeyNotRegistered":
     case "PossessionNotProven": return "The auditor's account has no proven post-quantum key.";
@@ -84,17 +87,37 @@ const chain = defineChain({
   rpcUrls: { default: { http: [NETWORK.evmRpc] } },
 });
 
+/**
+ * Refuses an approval that names a contract other than the one this bot is configured for, or that has expired.
+ * The contract address comes from the bot's own configuration, never from the file: the bot's scoped window is
+ * opened for exactly this address.
+ */
+export function checkApproval(approval: Approval, plimsoll: string, nowSeconds = Math.floor(Date.now() / 1000)): void {
+  if (!isAddress(plimsoll)) throw new Error("Set PLIMSOLL_ADDRESS in apps/publisher/.env to the Plimsoll contract this bot serves.");
+  if (approval.contract.toLowerCase() !== plimsoll.toLowerCase()) {
+    throw new Error(`This approval is for ${approval.contract}, but this bot only publishes to ${plimsoll}.`);
+  }
+  if (BigInt(nowSeconds) > BigInt(approval.expiresAt)) throw new Error("This approval has expired; ask the auditor to sign the epoch again.");
+}
+
 /** Checks the approval against the chain, keeps the bot's window open and scoped, and publishes the epoch. */
-export async function publish(account: UnifiedAccount, approval: Approval, plan: Omit<WindowPlan, "target">, log = console.log) {
+export async function publish(
+  account: UnifiedAccount,
+  approval: Approval,
+  plan: Omit<WindowPlan, "target">,
+  plimsoll: string,
+  log = console.log,
+) {
+  checkApproval(approval, plimsoll);
   const client = createPublicClient({ chain, transport: http() });
   const wallet = createWalletClient({ chain, transport: http(), account: privateKeyToAccount(account.privateKey as Hex) });
-  const address = approval.contract;
+  const address = plimsoll as `0x${string}`;
   const publisher = await client.readContract({ address, abi: PLIMSOLL_ABI, functionName: "publisher" });
   if (publisher.toLowerCase() !== account.evm.toLowerCase()) throw new Error(`This bot (${account.evm}) is not Plimsoll's publisher (${publisher}).`);
   const next = (await client.readContract({ address, abi: PLIMSOLL_ABI, functionName: "epochCount" })) + 1n;
   if (BigInt(approval.epoch) !== next) throw new Error(`Epoch ${next} is next; this approval is for epoch ${approval.epoch}.`);
 
-  const args = [BigInt(approval.epoch), approval.root, BigInt(approval.liabQor), BigInt(approval.liabFusd), BigInt(approval.nonce), approval.signature] as const;
+  const args = [BigInt(approval.epoch), approval.root, BigInt(approval.liabQor), BigInt(approval.liabFusd), BigInt(approval.expiresAt), BigInt(approval.nonce), approval.signature] as const;
   try {
     await client.simulateContract({ address, abi: PLIMSOLL_ABI, functionName: "publishEpoch", args, account: wallet.account });
   } catch (err) {

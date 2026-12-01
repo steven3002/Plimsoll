@@ -63,9 +63,14 @@ contract Plimsoll {
     error WrongAuditorKey();
     error BadExchangeId();
     error ZeroAddress();
+    error RolesNotSeparate();
+    error FusdNotContract();
+    error Expired(uint256 expiresAt);
 
     constructor(string memory exchangeId_, address auditor_, address publisher_, address fusd_) {
         if (auditor_ == address(0) || publisher_ == address(0) || fusd_ == address(0)) revert ZeroAddress();
+        if (auditor_ == publisher_ || auditor_ == msg.sender) revert RolesNotSeparate();
+        if (fusd_.code.length == 0) revert FusdNotContract();
         _checkExchangeId(bytes(exchangeId_));
         (bool registered, uint8 algorithmId, bool proven, bytes32 keyHash) = _keyStatus(auditor_);
         if (!registered) revert PQApproval.KeyNotRegistered();
@@ -79,31 +84,35 @@ contract Plimsoll {
         exchangeId = exchangeId_;
     }
 
-    /// @notice Registers `reserve` with its own ML-DSA-87 approval of the reserve text.
-    function addReserve(address reserve, uint256 nonce, bytes calldata sig) external {
+    /// @notice Registers `reserve` with its own ML-DSA-87 approval of the reserve text, valid until `expiresAt`.
+    function addReserve(address reserve, uint256 expiresAt, uint256 nonce, bytes calldata sig) external {
         if (msg.sender != admin) revert NotAdmin();
+        if (block.timestamp > expiresAt) revert Expired(expiresAt);
         if (_reserves.length >= MAX_RESERVES) revert TooManyReserves();
         if (isReserve[reserve]) revert AlreadyReserve(reserve);
         _useNonce(reserve, nonce);
-        bytes32 keyHash = PQApproval.verify(reserve, COSMOS_CHAIN_ID, bytes(reserveText(reserve, nonce)), sig);
+        bytes32 keyHash = PQApproval.verify(reserve, COSMOS_CHAIN_ID, bytes(reserveText(reserve, expiresAt, nonce)), sig);
         isReserve[reserve] = true;
         _reserves.push(reserve);
         emit ReserveAdded(reserve, keyHash);
     }
 
-    /// @notice Publishes the next epoch signed by the pinned auditor and records the reserves read on chain.
+    /// @notice Publishes the next epoch signed by the pinned auditor, no later than `expiresAt`, and records the
+    /// reserves read on chain at that moment.
     function publishEpoch(
         uint256 epoch,
         bytes32 root,
         uint256 liabQor,
         uint256 liabFusd,
+        uint256 expiresAt,
         uint256 nonce,
         bytes calldata sig
     ) external {
         if (msg.sender != publisher) revert NotPublisher();
         if (epoch != epochCount + 1) revert WrongEpoch(epochCount + 1, epoch);
+        if (block.timestamp > expiresAt) revert Expired(expiresAt);
         _useNonce(auditor, nonce);
-        bytes memory text = bytes(epochText(epoch, root, liabQor, liabFusd, nonce));
+        bytes memory text = bytes(epochText(epoch, root, liabQor, liabFusd, expiresAt, nonce));
         if (PQApproval.verify(auditor, COSMOS_CHAIN_ID, text, sig) != auditorKeyHash) revert WrongAuditorKey();
 
         Epoch memory e = _measure();
@@ -124,7 +133,7 @@ contract Plimsoll {
         if (epoch == 0 || epoch > epochCount) revert UnknownEpoch(epoch);
         if (disputed[epoch][msg.sender]) revert AlreadyDisputed(epoch);
         _useNonce(msg.sender, nonce);
-        PQApproval.verify(msg.sender, COSMOS_CHAIN_ID, bytes(disputeText(epoch, leafHash, nonce)), sig);
+        PQApproval.verify(msg.sender, COSMOS_CHAIN_ID, bytes(disputeText(msg.sender, epoch, leafHash, nonce)), sig);
         disputed[epoch][msg.sender] = true;
         disputeCount[epoch] += 1;
         emit Disputed(epoch, msg.sender, leafHash);
@@ -134,37 +143,46 @@ contract Plimsoll {
         return _reserves;
     }
 
-    /// @notice `plimsoll-v1|reserve|9800|<contract>|<reserve>|<exchangeId>|<nonce>`
-    function reserveText(address reserve, uint256 nonce) public view returns (string memory) {
-        string[] memory parts = _head("reserve", 7);
+    /// @notice `plimsoll-v1|reserve|9800|<contract>|<reserve>|<exchangeId>|<expiresAt>|<nonce>`
+    function reserveText(address reserve, uint256 expiresAt, uint256 nonce) public view returns (string memory) {
+        string[] memory parts = _head("reserve", 8);
         parts[4] = PQText.hexAddress(reserve);
         parts[5] = exchangeId;
-        parts[6] = PQText.decimal(nonce);
+        parts[6] = PQText.decimal(expiresAt);
+        parts[7] = PQText.decimal(nonce);
         return PQText.join(parts);
     }
 
-    /// @notice `plimsoll-v1|epoch|9800|<contract>|<epoch>|<root>|<liabilitiesHash>|<nonce>`
+    /// @notice `plimsoll-v1|epoch|9800|<contract>|<auditor>|<epoch>|<root>|<liabilitiesHash>|<expiresAt>|<nonce>`
     function epochText(
         uint256 epoch,
         bytes32 root,
         uint256 liabQor,
         uint256 liabFusd,
+        uint256 expiresAt,
         uint256 nonce
     ) public view returns (string memory) {
-        string[] memory parts = _head("epoch", 8);
-        parts[4] = PQText.decimal(epoch);
-        parts[5] = PQText.hex32(root);
-        parts[6] = PQText.hex32(liabilitiesHash(liabQor, liabFusd));
-        parts[7] = PQText.decimal(nonce);
+        string[] memory parts = _head("epoch", 10);
+        parts[4] = PQText.hexAddress(auditor);
+        parts[5] = PQText.decimal(epoch);
+        parts[6] = PQText.hex32(root);
+        parts[7] = PQText.hex32(liabilitiesHash(liabQor, liabFusd));
+        parts[8] = PQText.decimal(expiresAt);
+        parts[9] = PQText.decimal(nonce);
         return PQText.join(parts);
     }
 
-    /// @notice `plimsoll-v1|dispute|9800|<contract>|<epoch>|<leafHash>|<nonce>`
-    function disputeText(uint256 epoch, bytes32 leafHash, uint256 nonce) public view returns (string memory) {
-        string[] memory parts = _head("dispute", 7);
-        parts[4] = PQText.decimal(epoch);
-        parts[5] = PQText.hex32(leafHash);
-        parts[6] = PQText.decimal(nonce);
+    /// @notice `plimsoll-v1|dispute|9800|<contract>|<account>|<epoch>|<leafHash>|<nonce>`
+    function disputeText(address account, uint256 epoch, bytes32 leafHash, uint256 nonce)
+        public
+        view
+        returns (string memory)
+    {
+        string[] memory parts = _head("dispute", 8);
+        parts[4] = PQText.hexAddress(account);
+        parts[5] = PQText.decimal(epoch);
+        parts[6] = PQText.hex32(leafHash);
+        parts[7] = PQText.decimal(nonce);
         return PQText.join(parts);
     }
 

@@ -38,7 +38,7 @@ async function publishCommand(file: string | undefined): Promise<void> {
   if (!file) throw new Error("Usage: publisher publish <approval.json>");
   const approval = parseApproval(JSON.parse(readFileSync(resolve(process.env.INIT_CWD ?? process.cwd(), file), "utf8")));
   const account = await botAccount();
-  const { hash, receipt } = await publish(account, approval, PLAN);
+  const { hash, receipt } = await publish(account, approval, PLAN, process.env.PLIMSOLL_ADDRESS ?? "");
   const log = receipt.logs.map((l) => { try { return decodeEventLog({ abi: PLIMSOLL_ABI, ...l }); } catch { return null; } }).find((e) => e?.eventName === "EpochPublished");
   console.log(`published epoch ${approval.epoch}: ${hash} (block ${receipt.blockNumber}, gas used ${receipt.gasUsed})`);
   if (log?.eventName === "EpochPublished") {

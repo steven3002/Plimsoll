@@ -7,13 +7,16 @@ import { plimsollAbi } from "../../chain/generated/contracts.js";
 import { AddressFull } from "../../ui/AddressFull.js";
 import { Notice } from "../../ui/Notice.js";
 import { refusal } from "../../ui/refusals.js";
-import { newNonce, reserveText } from "./reserveText.js";
+import { expiresIn, newNonce, reserveText } from "./reserveText.js";
+
+const APPROVAL_TTL_SECONDS = 24 * 60 * 60;
 
 interface ReserveApproval {
   kind: "plimsoll-reserve-approval";
   version: 1;
   contract: string;
   reserve: string;
+  expiresAt: string;
   nonce: string;
   signature: Hex;
 }
@@ -22,7 +25,7 @@ function parseReserveApproval(text: string): ReserveApproval {
   const a = JSON.parse(text) as Partial<ReserveApproval>;
   if (a.kind !== "plimsoll-reserve-approval" || a.version !== 1) throw new Error("This is not a Plimsoll reserve approval.");
   if (!isAddress(a.contract ?? "") || !isAddress(a.reserve ?? "")) throw new Error("The approval's addresses are malformed.");
-  if (!/^[0-9]+$/.test(a.nonce ?? "") || !/^0x[0-9a-fA-F]{9254}$/.test(a.signature ?? "")) throw new Error("The approval's nonce or signature is malformed.");
+  if (!/^[0-9]{1,20}$/.test(a.expiresAt ?? "") || !/^[0-9]+$/.test(a.nonce ?? "") || !/^0x[0-9a-fA-F]{9254}$/.test(a.signature ?? "")) throw new Error("The approval's nonce or signature is malformed.");
   return a as ReserveApproval;
 }
 
@@ -50,12 +53,13 @@ export function RegisterReserve({ contract }: { contract: `0x${string}` }) {
       const status = await keyStatus(client, address);
       if (!status.registered || !status.possessionProven) throw new Error("This reserve account has no proven post-quantum key yet. Send one transaction from QoreX first.");
       const nonce = newNonce();
-      const text = reserveText(contract, address, exchangeId, nonce);
-      const onChain = await client.readContract({ address: contract, abi: plimsollAbi, functionName: "reserveText", args: [address, nonce] });
+      const expiresAt = expiresIn(APPROVAL_TTL_SECONDS);
+      const text = reserveText(contract, address, exchangeId, expiresAt, nonce);
+      const onChain = await client.readContract({ address: contract, abi: plimsollAbi, functionName: "reserveText", args: [address, expiresAt, nonce] });
       if (onChain !== text) throw new Error("The text to sign doesn't match the contract's; nothing was signed.");
       const signed = await signText({ chainId: "qorechain-diana", signer: address, text });
-      setApproval({ kind: "plimsoll-reserve-approval", version: 1, contract: contract.toLowerCase(), reserve: getAddress(address), nonce: nonce.toString(), signature: signed.pqSignatureHex });
-      setMessage({ tone: "ok", text: "Signed. Send this approval to the exchange admin." });
+      setApproval({ kind: "plimsoll-reserve-approval", version: 1, contract: contract.toLowerCase(), reserve: getAddress(address), expiresAt: expiresAt.toString(), nonce: nonce.toString(), signature: signed.pqSignatureHex });
+      setMessage({ tone: "ok", text: "Signed. Send this approval to the exchange admin within 24 hours; after that it expires." });
     } catch (err) {
       setMessage({ tone: "error", text: refusal(err, "reserve") });
     }
@@ -66,8 +70,9 @@ export function RegisterReserve({ contract }: { contract: `0x${string}` }) {
     try {
       const a = parseReserveApproval(pasted);
       if (a.contract.toLowerCase() !== contract.toLowerCase()) throw new Error("This approval is for a different Plimsoll contract.");
+      if (BigInt(a.expiresAt) < BigInt(Math.floor(Date.now() / 1000))) throw new Error("This approval has expired. Ask the reserve account to sign again.");
       if (admin && address?.toLowerCase() !== admin.toLowerCase()) throw new Error("Only the exchange admin who deployed Plimsoll can add reserves. Connect that account.");
-      const hash = await write.writeContractAsync({ address: contract, abi: plimsollAbi, functionName: "addReserve", args: [a.reserve as `0x${string}`, BigInt(a.nonce), a.signature] });
+      const hash = await write.writeContractAsync({ address: contract, abi: plimsollAbi, functionName: "addReserve", args: [a.reserve as `0x${string}`, BigInt(a.expiresAt), BigInt(a.nonce), a.signature] });
       await client?.waitForTransactionReceipt({ hash });
       setMessage({ tone: "ok", text: `Reserve added (transaction ${hash}).` });
       await reads.refetch();
