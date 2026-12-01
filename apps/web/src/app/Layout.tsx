@@ -110,7 +110,7 @@ function Footer() {
         <div>
           <p className="text-[22px] font-extrabold tracking-tightish text-white">Check it yourself.</p>
           <p className="mt-2 max-w-md">Everything on these pages can be checked on QoreChain testnet, and the whole system can be run from the README.</p>
-          <p className="mt-4"><OutLink href={`${REPO}#run-it-locally`} className="font-semibold text-lime underline underline-offset-4">Run it yourself in 5 minutes</OutLink></p>
+          <p className="mt-4"><OutLink href={`${REPO}#run-it-locally`} className="font-semibold text-lime underline underline-offset-4">Run it yourself</OutLink></p>
         </div>
         <ul className="space-y-2">
           <li><OutLink href={`${REPO}#readme`} className="text-white hover:text-lime">README</OutLink></li>

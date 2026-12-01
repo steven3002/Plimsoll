@@ -10,12 +10,18 @@ interface Links {
   contract?: string;
 }
 
+/** The subject of the reserves step: "Each of the 2 reserve accounts", or "Each reserve account" before the count is known. */
+function reserveAccounts(count?: number): string {
+  if (count === undefined || count === 0) return "Each reserve account";
+  return count === 1 ? "The reserve account" : `Each of the ${count} reserve accounts`;
+}
+
 /** Visual D: who signs what, in order. The contract, not the bot, does the checking. */
 export function SignatureChain({ reserves, auditor, pinnedKeyHash, publisher, contract }: Links) {
   const steps = [
     {
       Icon: KeyRound, n: 1, title: "Reserves",
-      body: `${reserves === undefined ? "Each reserve account" : `${reserves} reserve account${reserves === 1 ? "" : "s"}`} proved it belongs to the exchange, signing with its own ML-DSA-87 key.`,
+      body: `${reserveAccounts(reserves)} proved it belongs to the exchange, signing with its own ML-DSA-87 key.`,
       check: "pqcVerify + pqcKeyStatus",
     },
     {
