@@ -4,6 +4,7 @@ import { plimsollAddress } from "../chain/generated/contracts.js";
 import { AuditorConsole } from "../features/auditor/AuditorConsole.js";
 import { CheckPage } from "../features/check/CheckPage.js";
 import { Dashboard } from "../features/dashboard/Dashboard.js";
+import { Landing } from "../features/landing/Landing.js";
 import { RegisterReserve } from "../features/reserves/RegisterReserve.js";
 import { Notice } from "../ui/Notice.js";
 import { Layout } from "./Layout.js";
@@ -18,7 +19,7 @@ export function App() {
     <BrowserRouter>
       <Routes>
         <Route element={<Layout />}>
-          <Route index element={<Deployed page={Dashboard} legacy={false} />} />
+          <Route index element={<Landing />} />
           <Route path="dashboard" element={<Deployed page={Dashboard} legacy={false} />} />
           <Route path="epochs/:epoch" element={<Deployed page={Dashboard} legacy={false} />} />
           <Route path="check" element={<Deployed page={CheckPage} />} />

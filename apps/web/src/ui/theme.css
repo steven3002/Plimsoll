@@ -71,7 +71,7 @@
     @apply inline-flex items-center rounded-full border border-line bg-white px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted;
   }
   .h-display {
-    @apply text-[40px] font-bold leading-[1.02] tracking-display sm:text-[56px] lg:text-[64px];
+    @apply text-[30px] font-bold leading-[1.08] tracking-display sm:text-[52px] sm:leading-[1.02] lg:text-[64px];
   }
   .h-page {
     @apply text-[30px] font-bold leading-[1.08] tracking-tightish sm:text-[40px];

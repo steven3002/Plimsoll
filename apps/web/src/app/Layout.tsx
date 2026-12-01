@@ -29,7 +29,7 @@ const pill = ({ isActive }: { isActive: boolean }) =>
 
 export function DemoChip() {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-demo-tint px-3 py-1 text-[12px] font-bold uppercase tracking-[0.06em] text-demo" title={DEMO_SENTENCE}>
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-demo-tint px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.06em] text-demo sm:px-3 sm:text-[12px]" title={DEMO_SENTENCE}>
       <FlaskConical size={14} aria-hidden /> Testnet demo
     </span>
   );
@@ -89,7 +89,7 @@ function Header() {
           </nav>
         </div>
         <div className="flex items-center gap-2">
-          <span className="hidden sm:inline-flex"><DemoChip /></span>
+          <DemoChip />
           <span className="hidden lg:inline-flex"><WalletButton /></span>
           <button type="button" className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-ink text-white lg:hidden" aria-expanded={open} aria-controls="mobile-menu" onClick={() => setOpen((o) => !o)}>
             {open ? <X size={20} aria-hidden /> : <Menu size={20} aria-hidden />}
@@ -97,7 +97,6 @@ function Header() {
           </button>
         </div>
       </div>
-      <div className="px-4 pt-2 sm:hidden"><DemoChip /></div>
       {open && <MobileMenu onClose={() => setOpen(false)} />}
     </header>
   );
