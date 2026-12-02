@@ -128,8 +128,8 @@ Measured gas: `publishEpoch` with 2 reserves 552,875 (`eth_estimateGas`), plus a
 
 ## Tests
 
-- `apps/contracts`: 30 Hardhat tests, with Bowline's precompile test doubles and real ML-DSA-87 signatures.
-  - Covers forged and replayed approvals, the wrong auditor and a rotated auditor key, skipped epochs and publisher-only publishing.
+- `apps/contracts`: 31 Hardhat tests, with Bowline's precompile test doubles and real ML-DSA-87 signatures.
+  - Covers forged and replayed approvals, the wrong auditor and a rotated auditor key, skipped epochs and publisher-only publishing, and the zero address refused as a reserve.
   - Covers a shortfall per asset, ratios with zero liabilities, the quantum-protected share with mixed keys, dispute rules and the 20-reserve cap.
   - Covers approval expiry (accepted up to its last second, refused after), the signer in every text, the three roles being different accounts, the fUSD address being a contract, and the old auditor key being refused after a rotation.
   - Checks the shared text vectors, and that every check fails closed when a precompile is inactive.
@@ -140,7 +140,7 @@ Measured gas: `publishEpoch` with 2 reserves 552,875 (`eth_estimateGas`), plus a
 
 ## Audit
 
-The contract goes through QCAI's two-stage audit with the same EVM/Solidity setting; findings, fixes and every `pqcVerify` and `pqcKeyStatus` call are in [`docs/AUDIT.md`](docs/AUDIT.md), and both reports go in [`docs/audit/`](docs/audit/).
+The contract goes through QCAI's two-stage audit with the same EVM/Solidity setting. Stage 1 (2 Dec 2026) raised five findings, and each is a protection the contract already has. [`docs/AUDIT.md`](docs/AUDIT.md) maps every finding to the code and the tests that cover it, and explains every `pqcVerify` and `pqcKeyStatus` call. The reports are in [`docs/audit/`](docs/audit/).
 
 ## Known limits
 
