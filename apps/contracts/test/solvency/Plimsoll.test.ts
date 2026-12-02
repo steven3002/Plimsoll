@@ -126,6 +126,17 @@ describe("Plimsoll: reserves", () => {
     await viem.assertions.revertWithCustomError(addReserve(a), plimsoll, "PossessionNotProven");
   });
 
+  it("refuses the zero address as a reserve: it has no registered key", async () => {
+    const { viem, plimsoll, expiryIn } = await setup();
+    const zero: Address = "0x0000000000000000000000000000000000000000";
+    const signatureOfTheRightLength = toHex(new Uint8Array(4627));
+    await viem.assertions.revertWithCustomError(
+      plimsoll.write.addReserve([zero, await expiryIn(600), 1n, signatureOfTheRightLength]),
+      plimsoll,
+      "KeyNotRegistered",
+    );
+  });
+
   it("tracks at most 20 reserves", async () => {
     const { viem, plimsoll, key, addReserve } = await setup();
     for (let i = 0; i < 20; i++) await addReserve(await key(numberToHex(0x1000 + i, { size: 20 }), 20 + i));
